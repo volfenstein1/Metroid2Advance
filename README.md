@@ -21,6 +21,8 @@ The v1.0.0 output is 2,022,592 bytes. Its SHA-256 is `1f3f8d1d7cfb3edb960a1bf8a2
 
 ## Inside the Advance version
 
+The screenshots and GIFs below were captured in mGBA from the Advance v1.0.0 release build.
+
 ### Scenery and save platforms
 
 The title screen above tucks a small *Advance* beside the red II. At the landing site, grass sways beside the gunship while the distant stars scroll more slowly than the foreground. Underground, vines sway at nine locations. At seven overhangs, a drop occasionally falls and splashes on the ledge below.
