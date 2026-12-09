@@ -1,5 +1,9 @@
 # Metroid II for Game Boy Advance
 
+![Metroid II Advance widescreen title screen](verification/redux/wide-title.png)
+
+Metroid II Advance is a native Game Boy Advance port of *Metroid II: Return of Samus*. The original World cartridge is the reference for movement, combat, room layouts, and saves. The project includes a faithful monochrome edition, a Redux color edition, and a 240×160 widescreen edition with a detailed exploration map, switchable beams, and animated cave scenery.
+
 The native GBA port is playable from a fresh file through the Queen, the hatchling escort, and the credits. Open [the verified GBA ROM](gba/build/metroid2.gba) in a GBA emulator to play. The recorded playthrough finished in **2:48** game time. [Release verification](verification/finish-game/README.md)
 
 ## Git checkout
@@ -35,7 +39,7 @@ In the widescreen build, hold **L** to aim diagonally up. Hold **L + Down** to a
 
 Hold **R** to equip missiles and press **B** to fire. Release **R** to restore the beam you were using. **Select** still switches weapons, and **L + R + B** fires a diagonal missile.
 
-Press **Start** to open the room map or resume play, including during the Queen fight. The header shows the file’s in-game hours and minutes. Both map views show collected energy tanks and missile tanks across SR388. At a save pillar, press **Start** to refill energy and missiles and save your game. A ring of light rises around Samus as the HUD fills. The local map draws explored rooms at one pixel per 8×8 World tile. Copper shows open space, pale stone shows solid terrain, and a cream square marks Samus. Item symbols use their positions inside each room. The sector overview shows one block per explored screen, with gaps between connected screens. Use the **D-pad** to scan, **A** to switch views, and **L / R** to browse the seven sectors. Older survey saves keep their explored screens and recorded doors. Revisiting an outlined room fills in its terrain. [In-game map](verification/redux/pause-map.png)
+Press **Start** to open the room map or resume play, including during the Queen fight. The header shows the file’s in-game hours and minutes. Both map views show collected energy tanks and missile tanks across SR388. At a save pillar, press **Start** to refill energy and missiles and save your game. A ring of light rises around Samus as the HUD fills. The local map draws explored rooms at one pixel per 8×8 World tile. Copper shows open space, pale stone shows solid terrain, and a cream square marks Samus. Item symbols use their positions inside each room. A green **S** marks save platforms on both maps once you explore their screens. The sector overview shows one block per explored screen, with gaps between connected screens. Use the **D-pad** to scan, **A** to switch views, and **L / R** to browse the seven sectors. Older survey saves keep their explored screens and recorded doors. Revisiting an outlined room fills in its terrain. [Tower save platform on the room map](verification/redux/save-platform-map.png)
 
 From either pause map, press **B** for Suit Status. **Up / Down** highlights a beam and **A** equips it. The gold square marks the equipped beam. **B** returns to the map and **Start** resumes play. The Upgrades list names each piece of gear you have collected. Both map views show your Energy Tank and Missile Tank totals. Current energy and ammunition appear at the top. Each save keeps its collected beams. Older widescreen files recover their equipped beam and any beam pickups recorded on their survey. [Suit status screen](verification/redux/suit-status.png)
 

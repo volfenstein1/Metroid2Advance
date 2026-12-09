@@ -280,6 +280,11 @@ static void symbol(int x,int y,unsigned kind) {
     if(kind==0) {box(x+1,y,3,1,GOLD);box(x,y+1,1,3,GOLD);box(x+4,y+1,1,3,GOLD);box(x+1,y+4,3,1,GOLD);}
     if(kind==1) {box(x+1,y+1,3,3,SAGE);dot(x+2,y,WHITE);}
     if(kind==2) for(int i=0;i<5;i++){dot(x+i,y+i,COPPER);dot(x+4-i,y+i,COPPER);}
+    if(kind==3) { /* Five-pixel S for a save platform. */
+        box(x,y,5,5,DARK);
+        box(x+1,y,4,1,CYAN); dot(x,y+1,CYAN);
+        box(x+1,y+2,3,1,CYAN); dot(x+4,y+3,CYAN); box(x,y+4,4,1,CYAN);
+    }
 }
 static int completed(const struct Point *p,unsigned beam) {
     if(p->flag<64) return !!(survey.beams[beam>>3] & (1u<<(beam&7)));
@@ -417,6 +422,32 @@ static unsigned marker_offset_in_room(unsigned coord) {
     return pos<2 ? 0 : pos>29 ? 27 : pos-2;
 }
 
+/* Each World tileset has a distinct metatile for the top of a pillar.
+   Its contact tiles carry bit 7 in the corresponding collision table. */
+static int draw_save_platforms(void) {
+    static const uint8_t cap_by_set[]={0,0,0x28,0x60,0,0x45,0,0x3c,0x3c,0x3c,0};
+    int selected=0;
+    for (unsigned at=0;at<(overview ? 256 : local_count);at++) {
+        unsigned id=overview ? (sector<<8)|at : nearby[at];
+        if (id==0xffff || !visited(id>>8,id&255)) continue;
+        unsigned set=terrain[id>>8][id&255].set;
+        unsigned cap=set<sizeof cap_by_set ? cap_by_set[set] : 0;
+        if (!cap) continue;
+        const uint8_t *blocks=screen_blocks(id>>8,id&255);
+        if (!blocks) continue;
+        int x,y;
+        if (!cell_origin(id>>8,id&255,&x,&y)) continue;
+        for (unsigned pos=0;pos<256;pos++) {
+            if (blocks[pos]!=cap) continue;
+            if (id==((sector<<8)|cursor)) selected=1;
+            if (overview) { symbol(x+1,y+1,3); break; }
+            symbol(x+marker_offset_in_room((pos&15)*16+8),
+                   y+marker_offset_in_room((pos>>4)*16+8),3);
+        }
+    }
+    return selected;
+}
+
 static void draw_map(void) {
     for(unsigned i=0;i<600;i++) for(unsigned j=0;j<8;j++) canvas[i][j]=0x11111111;
     box(0,0,240,19,PANEL);box(0,18,240,1,RULE);box(5,5,3,8,CYAN);
@@ -467,6 +498,13 @@ static void draw_map(void) {
         }
         if(survey.queen_sector==sector+1 && c==cursor){detail="QUEEN";detail_type=2;detail_ink=COPPER;}
     }
+    if (draw_save_platforms()) {
+        second=detail;
+        second_type=detail_type;
+        detail="SAVE PLATFORM";
+        detail_type=3;
+        detail_ink=CYAN;
+    }
     int x,y;
     if(cell_origin(player_sector(),player_cell(),&x,&y)) {
         if (overview) linebox(x,y,7,7,WHITE);
@@ -491,16 +529,17 @@ static void draw_map(void) {
     label(205,7,time,GOLD);
     draw_map_tank_counts();
     box(132,45,102,1,RULE);
-    linebox(155,53,6,6,WHITE);label(166,53,"SAMUS",WHITE);
-    symbol(155,66,0);label(166,66,"ITEM",GOLD);
-    symbol(155,79,1);label(166,79,"COLLECTED",SAGE);
-    symbol(155,92,2);label(166,92,"DEFEATED",COPPER);
+    linebox(155,50,6,6,WHITE);label(166,50,"SAMUS",WHITE);
+    symbol(155,61,0);label(166,61,"ITEM",GOLD);
+    symbol(155,72,1);label(166,72,"COLLECTED",SAGE);
+    symbol(155,83,2);label(166,83,"DEFEATED",COPPER);
+    symbol(155,94,3);label(166,94,"SAVE",CYAN);
     box(132,108,102,1,RULE);
     if(second){
         symbol(152,115,detail_type);label(160,115,detail,detail_ink);
-        symbol(152,128,second_type);label(160,128,second,second_type?SAGE:GOLD);
+        symbol(152,128,second_type);label(160,128,second,second_type==2?COPPER:second_type?SAGE:GOLD);
     }else if(detail){label(154,116,detail,detail_ink);
-        if(detail_ink!=SOFT) label(154,128,detail_type==2?"DEFEATED":detail_type?"COLLECTED":"UNCLAIMED",SOFT);
+        if(detail_ink!=SOFT && detail_type!=3) label(154,128,detail_type==2?"DEFEATED":detail_type?"COLLECTED":"UNCLAIMED",SOFT);
     }else label(154,116,visited(sector,cursor)?"VISITED":"UNKNOWN",SOFT);
     box(0,143,240,17,PANEL);box(0,143,240,1,RULE);
     label(5,150,"B SUIT",GOLD);label(53,150,overview?"A ROOM":"A SECTOR",CYAN);

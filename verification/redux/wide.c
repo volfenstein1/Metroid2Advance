@@ -908,6 +908,16 @@ static void check_platform_recharge(const char *rom) {
     if (get(&port,0xffc2,2)!=0xa8b || get(&port,0xffc0,2)!=0xa6c ||
         get(&port,0xd051,2)!=0x699 || get(&port,0xd053,2)!=0x150)
         fail("Pillar location or refilled inventory lost on cold boot");
+    /* The Tower pillar cap is at metatile (8,8) in World E:AA.
+       Move off it so Start opens the map through the normal controls. */
+    hold_keys(16,24); hold_keys(0,5);
+    hold_keys(8,3); hold_keys(0,7);
+    if (get(&port,0xff9b,1)!=8 || map_ink(66,80)!=6 || map_ink(69,83)!=6)
+        fail("Missing Tower save platform at its local map position");
+    hold_keys(1,3); hold_keys(0,6);
+    if (map_ink(82,96)!=6 || map_ink(85,99)!=6)
+        fail("Missing Tower save platform on the sector overview");
+    hold_keys(8,3); hold_keys(0,5);
     puts("Pillar Start, recharge animation, full HUD and SRAM cold boot passed.");
 }
 
