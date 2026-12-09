@@ -11,8 +11,19 @@ The native GBA port is playable from a fresh file through the Queen, the hatchli
 - **At the landing site**, a small *Advance* sits beside the red II on the title screen. Once Samus steps outside, grass sways beside the gunship and the distant stars scroll more slowly than the foreground. [Surface grass](verification/redux/ambient-previews/01-surface-grass.gif)
 - **Underground**, hanging vines sway at nine locations. At seven overhangs, an occasional drop falls and splashes on the ledge below. [Vines](verification/redux/additional-vines.gif) · [Cave drips](verification/redux/additional-drips.gif)
 - **Along liquid shores**, bubbles either pop at the surface or rise from below and leave a ripple. Each shoreline uses one of the two patterns. In the laboratory, a faint highlight travels across the curved red pipe ends. [Surface pops](verification/redux/ambient-previews/03-lava-surface.gif) · [Rising bubbles](verification/redux/ambient-previews/04-acid-bubbles.gif) · [Pipe highlights](verification/redux/ambient-previews/06-laboratory-lights.gif)
-- **At a save platform**, a mint-colored ring rises from Samus’s boots as her energy and missiles refill. The two pillar lights hold steady for a moment, then resume their slow pulse. A green **S** marks the platform on the map once its room has been explored. [Recharge animation](verification/redux/save-recharge.gif) · [Map marker](verification/redux/save-platform-map.png)
-- **On Suit Status**, a gold check stays beside the equipped beam while the cyan cursor moves through the list. You can see what Samus is carrying while browsing her other beams. [Suit Status](verification/redux/suit-status.png)
+- **At a save platform**, a mint-colored ring rises from Samus’s boots as her energy and missiles refill. The two pillar lights hold steady for a moment, then resume their slow pulse. [Recharge animation](verification/redux/save-recharge.gif)
+
+### Exploration map
+
+Press **Start** to open the room map. It draws the contours of the rooms Samus has explored and marks her position, discovered items, and defeated Metroids. A green **S** marks a save platform. Press **A** to switch to the sector overview for a wider view of your route. Both views show the file’s play time and its Energy Tank and Missile Tank totals.
+
+![Room map in sector six with the Tower save platform selected and tank totals above the legend](verification/redux/save-platform-map.png)
+
+### Suit Status
+
+Press **B** from either map to see Samus’s suit, collected upgrades, current energy, and missiles. Use **Up / Down** to browse the beam list and **A** to equip a collected beam. In the screenshot, the cyan cursor highlights the locked Spazer while the gold check beside Plasma shows which beam Samus will fire.
+
+![Suit Status showing the Varia Suit, four collected upgrades, and Plasma equipped while Spazer is highlighted](verification/redux/suit-status.png)
 
 ## Git checkout
 
