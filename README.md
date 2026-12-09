@@ -1,12 +1,10 @@
-# Metroid II for Game Boy Advance
+# Metroid II Advance
 
 ![Metroid II Advance widescreen title screen](verification/redux/wide-title.png)
 
-Metroid II Advance is a native Game Boy Advance port of *Metroid II: Return of Samus*. The original World cartridge is the reference for movement, combat, room layouts, and saves. The project includes a faithful monochrome edition, a Redux color edition, and a 240×160 widescreen edition with a detailed exploration map, switchable beams, and animated cave scenery.
+*Metroid II Advance* brings Samus’s expedition through SR388 to the Game Boy Advance. The Advance version uses the World cartridge as its reference for movement, combat, and room layouts. Its 240×160 display gives you a wider view of each cavern, with color scenery, diagonal aiming, an exploration map, and a Suit Status screen for switching beams.
 
-The native GBA port is playable from a fresh file through the Queen, the hatchling escort, and the credits. Open [the verified GBA ROM](gba/build/metroid2.gba) in a GBA emulator to play. The recorded playthrough finished in **2:48** game time. [Release verification](verification/finish-game/README.md)
-
-## Small touches in the widescreen remaster
+## Inside the Advance version
 
 ### Scenery and save platforms
 
@@ -32,40 +30,19 @@ At a save platform, a mint-colored ring rises from Samus’s boots as her energy
 
 ### Exploration map
 
-Press **Start** to open the room map. It draws the contours of the rooms Samus has explored and marks her position, discovered items, and defeated Metroids. A green **S** marks a save platform. Press **A** to switch to the sector overview for a wider view of your route. Both views show the file’s play time and its Energy Tank and Missile Tank totals.
+Press **Start** to open the room map. It draws the contours of the rooms Samus has explored and marks her position, discovered items, and defeated Metroids. A green **S** marks a save platform. Press **A** to switch to the sector overview for a wider view of your route. Use the **D-pad** to scan and **L / R** to browse the seven sectors. Both views show the file’s play time and its Energy Tank and Missile Tank totals.
 
 ![Room map in sector six with the Tower save platform selected and tank totals above the legend](verification/redux/save-platform-map.png)
 
 ### Suit Status
 
-Press **B** from either map to see Samus’s suit, collected upgrades, current energy, and missiles. Use **Up / Down** to browse the beam list and **A** to equip a collected beam. In the screenshot, the cyan cursor highlights the locked Spazer while the gold check beside Plasma shows which beam Samus will fire.
+Press **B** from either map to see Samus’s suit, collected upgrades, current energy, and missiles. Use **Up / Down** to browse the beam list and **A** to equip a collected beam. Press **B** to return to the map or **Start** to resume play. In the screenshot, the cyan cursor highlights the locked Spazer while the gold check beside Plasma shows which beam Samus will fire.
 
 ![Suit Status showing the Varia Suit, four collected upgrades, and Plasma equipped while Spazer is highlighted](verification/redux/suit-status.png)
 
-## Git checkout
+### Camera and HUD
 
-The repository tracks the port source, verification routes, reference screenshots, and release checksums. To recreate the local reference directories from a fresh clone, run these commands from the repository root.
-
-```sh
-git clone https://github.com/metroidret/M2RoS references/M2RoS
-git -C references/M2RoS checkout --detach 031aea34cb1a6c6aae0f27b55dd2a6fe7c36b810
-git clone https://github.com/ShadowOne333/Metroid2-Redux references/Metroid2-Redux
-git -C references/Metroid2-Redux checkout --detach 893d095a5f68c4b34277c8f5cdcad4c618567e14
-```
-
-The optional map reference is [Metroid2-Redux-Map at the revision used here](https://github.com/Unkn0wnSignal/Metroid2-Redux-Map/tree/f7bec873af3b511f849334bbe22a757e742c71d8). Supply your own World cartridge image under `roms/`. The ROM download links in this README point to local build outputs and release artifacts.
-
-## Redux color edition
-
-Open [the Redux-color GBA ROM](gba/build/metroid2-redux.gba) for the original game with the local Metroid II Redux palettes. The separate [Build 48 cartridge](releases/build-48/metroid2.gba) is the monochrome release. [Title screen](verification/redux/title.png) · [Landing site](verification/redux/ship.png)
-
-Build with `make -C gba -j4 redux`. This target also requires the local Redux source and RGBDS’s `rgbgfx`. Run `make -C gba check-redux` to replay the first passage, compare gameplay state against the World cartridge, and verify surface and cave colors in GBA palette RAM.
-
-The importer reads the RGB555 color banks, area assignments from door scripts, and background and sprite color IDs from the [Redux artwork and tables](references/Metroid2-Redux/SRC/colors.asm). It applies these to the original port’s tile art. Where an original background tile has several Redux assignments, the renderer uses its most frequent assignment within the tileset. Loading a save in a shared tileset can require inferring the palette from nearby entrances.
-
-## Wide-screen HUD prototype
-
-[Play the 240×160 Redux prototype](gba/build/metroid2-wide.gba) or [watch the surface replay](verification/redux/wide-surface.gif). The [title starfield](verification/redux/wide-title.png) fills the 240×160 display. Parallax uses each room’s existing vegetation, cave-wall details, masonry or laboratory tiles in their authored layout. Vegetation and nearby details scroll horizontally at half camera speed. The Redux title stars and recessed wall patterns scroll at quarter speed. Both layers follow the terrain vertically. Inside the lava shoreline, the original bright flecks move independently of the darker liquid. Fading doors keep each room’s layers and palette together through the fade.
+The landing stars and recessed cave walls move slowly behind the foreground as Samus walks. Along the lava shoreline, bright flecks drift across the darker liquid. Each room keeps its own colors through a door fade.
 
 ![Surface and lava scenes showing foreground and background layers scrolling at different speeds](verification/redux/parallax-depths.gif)
 
@@ -77,21 +54,17 @@ Scrolling rooms use the full 160-pixel screen height at the original pixel scale
 
 All six energy tanks raise Samus’s capacity, giving her up to 699 energy. Loading an older save that already records all six pickups restores the sixth tank and preserves her current energy.
 
-In the widescreen build, hold **L** to aim diagonally up. Hold **L + Down** to aim diagonally down. **B** fires the selected beam or missile. Samus can run or jump while aiming, and holding Down with L keeps a standing Samus on her feet. Release L to return to the original aiming controls.
+### Aiming and combat
 
-![In-game poses for diagonal aiming with the beam and missile cannon](verification/redux/diagonal-aim.png)
+Hold **L** to aim diagonally up. Hold **L + Down** to aim diagonally down. **B** fires the selected beam or missile. Samus can run or jump while aiming, and holding Down with L keeps a standing Samus on her feet. Release L to return to the original aiming controls.
+
+![In-game poses for diagonal aiming with the beam and missile cannon](verification/redux/advance-diagonal-aim.png)
 
 Hold **R** to equip missiles and press **B** to fire. Release **R** to restore the beam you were using. **Select** still switches weapons, and **L + R + B** fires a diagonal missile.
 
-Press **Start** to open the room map or resume play, including during the Queen fight. The header shows the file’s in-game hours and minutes. Both map views show collected energy tanks and missile tanks across SR388. At a save pillar, press **Start** to refill energy and missiles and save your game. A ring of light rises around Samus as the HUD fills. The local map draws explored rooms at one pixel per 16×16 World block. Copper shows open space, charcoal shows solid ground, pale stone picks out partially solid edges, and a cream square marks Samus. Item symbols use their positions inside each room. A green **S** marks save platforms on both maps once you explore their screens. The sector overview shows one block per explored screen, with gaps between connected screens. Use the **D-pad** to scan, **A** to switch views, and **L / R** to browse the seven sectors. Older survey saves keep their explored screens and recorded doors. Revisiting an outlined room fills in its terrain. [Tower save platform on the room map](verification/redux/save-platform-map.png)
+Samus and enemies flash warm colors when hit. Frozen enemies take on the Ice Beam palette. The gunship has copper plating and cool engine glass, and the first cave uses slate-blue stone.
 
-From either pause map, press **B** for Suit Status. **Up / Down** highlights a beam and **A** equips it. **B** returns to the map and **Start** resumes play. The Upgrades list names each piece of gear you have collected. Both map views show your Energy Tank and Missile Tank totals. Current energy and ammunition appear at the top. Each save keeps its collected beams. Older widescreen files recover their equipped beam and any beam pickups recorded on their survey. [Suit status screen](verification/redux/suit-status.png)
-
-The wide edition gives the gunship copper plating and cool engine glass, and uses slate-blue stone in the first cave. Both color editions use the original silhouettes for Samus’s movement frames and apply Redux colors by pose. The cannon keeps its barrel through beam and missile swaps. In the wide edition, damage briefly warms the colors of Samus and enemies, preserving their shading and the original flash timing. Frozen enemies use the Ice Beam palette. The floating counter uses the original two-frame Metroid icon. [Samus motion comparison](verification/redux/samus-motion-study.png)
-
-![Color comparison showing the gunship, cave stone, and Samus’s suit](verification/redux/color-comparison.png)
-
-Build with `make -C gba -j4 wide` and replay the first passage with `make -C gba -j4 check-wide`. During ordinary gameplay, enemies enter through the expanded margins. Beams and missiles can travel to the GBA screen edges and collide with enemies or terrain along the way. [Landing site](verification/redux/wide-ship.png) · [First cave](verification/redux/wide-cave.png) · [Spider Ball ceiling](verification/redux/wide-ceiling.png) · [Queen chamber](verification/redux/wide-queen.png)
+![Samus in the slate-blue stone passage of the first cave](verification/redux/wide-cave.png)
 
 ## Play through the first Chozo ruins
 
@@ -143,6 +116,19 @@ From the 17-Metroid save, refill missiles, cross the roof and descend the east e
 
 From the 16-Metroid pillar, replenish energy before entering the newly drained passages. The Tower route collects Screw Attack and a fourth Energy Tank. After the last Alpha and four Omegas, take Ice Beam and missiles into the final nest. Freeze the eight larvae, defeat the Queen, and follow the hatchling back to the surface. Drop through the hatch on top of Samus’ ship to start the credits. The recorded ending shows **2:48**. [Ending route and verification](verification/finish-game/README.md) · [Area and upgrade checklist](verification/finish-game/area-checklist.md)
 
+## Git checkout
+
+The repository tracks the port source, verification routes, reference screenshots, and release checksums. To recreate the local reference directories from a fresh clone, run these commands from the repository root.
+
+```sh
+git clone https://github.com/metroidret/M2RoS references/M2RoS
+git -C references/M2RoS checkout --detach 031aea34cb1a6c6aae0f27b55dd2a6fe7c36b810
+git clone https://github.com/ShadowOne333/Metroid2-Redux references/Metroid2-Redux
+git -C references/Metroid2-Redux checkout --detach 893d095a5f68c4b34277c8f5cdcad4c618567e14
+```
+
+Supply your own World cartridge image under `roms/`. The second checkout provides the color artwork and palette data used by the Advance build.
+
 ## Build and controls
 
 Press Start at the title to load the selected file. Use the D-pad to move or aim, A to jump, B to fire and Select to toggle missiles. From standing, tap Down twice to enter Morph Ball form. Press B to lay a bomb once equipped.
@@ -150,11 +136,11 @@ Press Start at the title to load the selected file. Use the D-pad to move or aim
 Build and run from the project root after [rebuilding the Game Boy reference](verification/standing-jump/README.md#rebuild-the-reference).
 
 ```sh
-make -C gba -j4
-mgba-qt gba/build/metroid2.gba
+make -C gba -j4 wide
+mgba-qt gba/build/metroid2-wide.gba
 ```
 
-The build uses GNU Make 4.3 or later, RGBDS 1.0.4, Python 3.11 or later for the native build scripts, and Clang, LLD and llvm-objcopy with ARM7TDMI support. LLVM 23.1.5 was used for the verified cartridge. With a host C compiler and mGBA 0.10.5 development files installed, `make -C gba -j4 CORRECT_SCX=1 check` runs the fresh-file route through the credits, save and continue paths, four ending variations, and timing regressions. The option enables the tested SCX scanline correction on the reference Game Boy core during the ending replay. The native cartridge runs directly in a GBA emulator. [Verification setup](verification/tools/README.md#reference-scx-timing-diagnostic)
+The build uses GNU Make 4.3 or later, RGBDS 1.0.4, Python 3.11 or later for the native build scripts, and Clang, LLD and llvm-objcopy with ARM7TDMI support. With a host C compiler and mGBA development files installed, run `make -C gba -j4 check-wide` to verify the Advance version’s controls, maps, save platforms, and widescreen display.
 
 ## Workspace
 
@@ -162,7 +148,7 @@ The build uses GNU Make 4.3 or later, RGBDS 1.0.4, Python 3.11 or later for the 
 | --- | --- |
 | [gba/src/](gba/src/) | Native frame driver, display, input, sound and cartridge save code. The [build tools](gba/tools/) translate M2RoS gameplay routines and extract the indexed cartridge data. |
 | [references/M2RoS/](references/M2RoS/readme.md) | Disassembly of the original Game Boy game. Use it to trace behavior and interpret the ROM data. |
-| [references/Metroid2-Redux/](references/Metroid2-Redux/README.md) | Game Boy Color hack with palette work and gameplay changes. Use it to evaluate individual remaster ideas after the port. |
+| [references/Metroid2-Redux/](references/Metroid2-Redux/README.md) | Upstream artwork and palettes used by the Advance version. |
 | `roms/` | Local cartridge image used for comparison and asset extraction. |
 
 For the first room, start with the [M2RoS ROM tour](references/M2RoS/docs/ROM%20Tour.md) to locate the relevant banks. The [assembly entry point](references/M2RoS/SRC/game.asm) shows how the code, memory definitions, and map banks fit together.
