@@ -2,6 +2,10 @@
 
 Add dated entries at the top after a milestone, a test result, or a decision that affects the port. Record what changed, how it was checked, and what comes next. For a corrected interpretation of the disassembly, include the ROM bank and address plus the bytes or trace that support the correction.
 
+## 2026-12-09 — Room Map 2 layout
+
+Restored the seven-by-seven local view from the Room Map 2 preview. Each map pixel summarizes the four collision tiles in a 16×16 World block. Partially solid blocks trace the ship and cavern edges in pale stone. The explored landing screen matched all 256 reference pixels in an emulator capture. Adjacent unexplored rooms stay hidden. [Landing map](verification/redux/pause-map.png) · [Tower save platform](verification/redux/save-platform-map.png)
+
 ## 2026-12-09 — Detailed explored room map
 
 The widescreen room map again draws one pixel per World collision tile. Each visited screen records its metatile set and solidity threshold in the selected save slot. Items use their World spawn coordinates. The sector overview and room view both use the existing exploration mask. Older survey files keep their explored rooms and add terrain on revisits. [First cave map](verification/redux/pause-map.png)

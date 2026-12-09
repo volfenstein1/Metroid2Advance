@@ -395,13 +395,15 @@ static void check_map_controls(void) {
     unsigned solid=get(&port,0xd056,1);
     for (unsigned y=25;y<137;y++) for (unsigned x=10;x<122;x++) {
         unsigned ink=map_ink(x,y);
-        if (x>=50 && x<82 && y>=65 && y<97) {
-            unsigned col=x-50, row=y-65;
-            unsigned block=layout[ptr-0x4000+16*(row/2)+col/2];
-            unsigned tile=get(&port,0xda00+4*block+2*(row&1)+(col&1),1);
-            int dx=(int)col-(int)(sx/8), dy=(int)row-(int)(sy/8);
-            unsigned marker=abs(dx)<=1 && abs(dy)<=1 && (dx || dy);
-            if (ink!=(marker ? 7 : tile<solid ? 12 : 4)) fail("Incorrect landing room terrain");
+        if (x>=58 && x<74 && y>=73 && y<89) {
+            unsigned col=x-58, row=y-73;
+            unsigned block=layout[ptr-0x4000+16*row+col];
+            unsigned walls=0;
+            for (unsigned i=0;i<4;i++) walls+=get(&port,0xda00+4*block+i,1)<solid;
+            int dx=(int)col-(int)(sx/16), dy=(int)row-(int)(sy/16);
+            unsigned ink_expected=walls==4 ? 2 : walls ? 12 : 4;
+            if (abs(dx)<=1 && abs(dy)<=1) ink_expected=(dx || dy) ? 7 : 9;
+            if (ink!=ink_expected) fail("Incorrect landing room terrain");
         } else if (ink!=1 && ink!=2 && ink!=6) fail("Local map revealed an unvisited screen");
     }
     expect_map_digit(216,23,0,7);
@@ -910,9 +912,9 @@ static void check_platform_recharge(const char *rom) {
         fail("Pillar location or refilled inventory lost on cold boot");
     /* The Tower pillar cap is at metatile (8,8) in World E:AA.
        Move off it so Start opens the map through the normal controls. */
-    hold_keys(16,24); hold_keys(0,5);
+    hold_keys(16,44); hold_keys(0,5);
     hold_keys(8,3); hold_keys(0,7);
-    if (get(&port,0xff9b,1)!=8 || map_ink(66,80)!=6 || map_ink(69,83)!=6)
+    if (get(&port,0xff9b,1)!=8 || map_ink(65,79)!=6 || map_ink(68,82)!=6)
         fail("Missing Tower save platform at its local map position");
     hold_keys(1,3); hold_keys(0,6);
     if (map_ink(82,96)!=6 || map_ink(85,99)!=6)

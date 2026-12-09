@@ -322,7 +322,7 @@ static const uint8_t *screen_blocks(unsigned area,unsigned c) {
     return ptr>=0x4500 && ptr<=0x7f00 ? bank+(ptr-0x4000) : 0;
 }
 
-enum { map_x=10, map_y=25, map_size=112, local_size=32, local_side=map_size/local_size,
+enum { map_x=10, map_y=25, map_size=112, local_size=16, local_side=map_size/local_size,
        local_inset=(map_size-local_side*local_size)/2,
        local_count=local_side*local_side, local_center=local_count/2 };
 static uint16_t nearby[local_count] WORK;
@@ -410,16 +410,17 @@ static void draw_rooms(void) {
             continue;
         }
         const uint8_t *tiles=cartridge+7*0x4000+world_set_address(room.set-1);
-        for (unsigned row=0;row<32;row++) for (unsigned col=0;col<32;col++) {
-            unsigned block=blocks[16*(row/2)+col/2];
-            unsigned tile=tiles[4*block+2*(row&1)+(col&1)];
-            dot(x+col,y+row,tile<room.threshold ? SOFT : FILL);
+        for (unsigned row=0;row<local_size;row++) for (unsigned col=0;col<local_size;col++) {
+            const uint8_t *quad=tiles+4*blocks[16*row+col];
+            unsigned solid=0;
+            for (unsigned i=0;i<4;i++) solid+=quad[i]<room.threshold;
+            dot(x+col,y+row,solid==4 ? GRID : solid ? SOFT : FILL);
         }
     }
 }
 static unsigned marker_offset_in_room(unsigned coord) {
-    unsigned pos=coord/8;
-    return pos<2 ? 0 : pos>29 ? 27 : pos-2;
+    unsigned pos=coord/16;
+    return pos<2 ? 0 : pos>local_size-3 ? local_size-5 : pos-2;
 }
 
 /* Each World tileset has a distinct metatile for the top of a pillar.
@@ -509,9 +510,11 @@ static void draw_map(void) {
     if(cell_origin(player_sector(),player_cell(),&x,&y)) {
         if (overview) linebox(x,y,7,7,WHITE);
         else {
-            unsigned sx=((rd(0xffc2)+8)&255)/8, sy=((rd(0xffc0)+10)&255)/8;
-            linebox(x+(sx<1 ? 0 : sx>30 ? 29 : sx-1),
-                    y+(sy<1 ? 0 : sy>30 ? 29 : sy-1),3,3,WHITE);
+            unsigned sx=((rd(0xffc2)+8)&255)/16, sy=((rd(0xffc0)+10)&255)/16;
+            int mx=x+(sx<1 ? 0 : sx>=local_size-1 ? local_size-3 : sx-1);
+            int my=y+(sy<1 ? 0 : sy>=local_size-1 ? local_size-3 : sy-1);
+            linebox(mx,my,3,3,WHITE);
+            dot(mx+1,my+1,COPPER);
         }
         if(!detail && sector==player_sector() && player_cell()==cursor) detail="SAMUS";
     }
