@@ -2,6 +2,12 @@
 
 Add dated entries at the top after a milestone, a test result, or a decision that affects the port. Record what changed, how it was checked, and what comes next. For a corrected interpretation of the disassembly, include the ROM bank and address plus the bytes or trace that support the correction.
 
+## 2026-12-09 — Cross-sector passage labels and optional minimap
+
+Both pause maps mark explored cross-sector passages using the recorded doorway and show the destination sector under the selected screen’s details. Select toggles a 3×3 minimap below the Metroid counter. It uses the room map’s explored connections and starts disabled. Saving records the preference in the active file’s survey header.
+
+The Advance regression suite passed. The surface passage replay checked labels for sectors 2 and 7 at F:77 and A:44. The HUD checks covered a fresh file, the explored neighbor on return, a held Select press, toggling off, and a cold reload. [Passage label](verification/redux/passage-destination.png) · [Minimap](verification/redux/advance-minimap.png)
+
 ## 2026-12-09 — Save-platform centering
 
 Standing idle on a pillar moves Samus one pixel per gameplay update to the center of the cap. The standing draw routine then uses the World reload metasprite. Starting a save during the approach records the center for the ring and next reload. An off-center Tower save from an earlier build settled over eleven steps. The widescreen regression replay checked approaches from both sides, movement out of the pose, the visible front sprite during recharge, and a centered cold boot. [Tower pillar](verification/redux/save-platform.png) · [Reload and recharge](verification/redux/save-recharge.gif)

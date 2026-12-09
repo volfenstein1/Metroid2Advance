@@ -9,6 +9,7 @@ void wide_save_pillar_position(unsigned address);
 void map_pickup(unsigned item);
 void map_queen(void);
 void map_visit(void);
+unsigned wide_minimap_mask(void);
 int map_display(unsigned keys, const uint16_t *surface, const uint16_t *cave,
                 const uint32_t *pose, const uint8_t *banks);
 void wide_missile_key(unsigned keys);

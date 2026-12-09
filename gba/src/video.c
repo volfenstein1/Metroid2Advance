@@ -966,6 +966,7 @@ void present_lcd(void) {
 #ifdef WIDE_HUD
     unsigned playing = hud_playing();
     draw_wide_hud(playing && (lcd & 128));
+    draw_minimap(playing && (lcd & 128));
     draw_recharge(playing && (lcd & 128));
     if (style == NONE) REG16(0x48) = 0x151a;
     if (playing) {

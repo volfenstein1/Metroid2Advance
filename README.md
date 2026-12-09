@@ -21,7 +21,7 @@ The v1.0.1 output is 2,023,916 bytes. Its SHA-256 is `56e1a5fff898972cacee45624a
 
 ## Inside the Advance version
 
-The screenshots and GIFs below were captured in mGBA from the Advance v1.0.1 release build.
+The screenshots and GIFs below were captured in mGBA. The passage labels and optional minimap are available in the current source build.
 
 ### Scenery and save platforms
 
@@ -52,6 +52,12 @@ When Samus stands still on a save platform, she eases to the center and turns to
 Press **Start** to open the room map. It draws the contours of the rooms Samus has explored and marks her position, discovered items, and defeated Metroids. A green **S** marks a save platform. Press **A** to switch to the sector overview for a wider view of your route. Use the **D-pad** to scan and **L / R** to browse the seven sectors. Both views show the file’s play time and its Energy Tank and Missile Tank totals.
 
 ![Room map in sector six with the Tower save platform selected and tank totals above the legend](verification/redux/save-platform-map.png)
+
+Crossing into another sector adds a small arrow at the passage on both maps. Move the scan cursor to that screen to read its destination. Press **Select** on either map to toggle a 3×3 minimap below the Metroid counter during play. The bright center pip marks Samus and the surrounding pips show connected screens she has explored. The minimap starts off and its setting is stored with the file when you save.
+
+| Crossed passage on the room map | Minimap during play |
+| --- | --- |
+| ![The first cave passage selected with To Sector 7 below its details](verification/redux/passage-destination.png) | ![The minimap below the Metroid counter with Samus at its center](verification/redux/advance-minimap.png) |
 
 ### Suit Status
 

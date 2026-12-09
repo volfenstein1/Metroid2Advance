@@ -354,7 +354,7 @@ static void expect_map_digit(unsigned x, unsigned y, unsigned digit, unsigned in
     };
     for (unsigned col=0;col<5;col++) for (unsigned row=0;row<7;row++)
         if ((map_ink(x+col,y+row)==ink)!=((glyphs[digit][col]>>row)&1))
-            fail("Incorrect time or pickup count on the pause map");
+            fail("Incorrect digit on the pause map");
 }
 
 /* Inspect every scanout, including the ones spent drawing the next page. */
@@ -373,9 +373,28 @@ static void check_page_flip(unsigned key,unsigned x,unsigned y,unsigned w,unsign
     }
 }
 
+/* Read the pixel in the middle of each HUD cell from the live OBJ tiles. */
+static void expect_minimap(unsigned visited) {
+    unsigned obj=0x07000000+8*104;
+    if (!visited) {
+        if (!(port.core->busRead16(port.core,obj)&512)) fail("Minimap should be off");
+        return;
+    }
+    if (port.core->busRead16(port.core,obj)!=15) fail("Minimap failed to appear");
+    for (unsigned i=0;i<9;i++) {
+        unsigned x=2+5*(i%3), y=2+5*(i/3);
+        unsigned tile=440+2*(y/8)+x/8;
+        unsigned packed=port.core->busRead8(port.core,0x06010000+32*tile+4*(y%8)+(x%8)/2);
+        unsigned ink=(packed>>(4*(x&1)))&15;
+        if (ink!=((visited&(1u<<i)) ? (i==4 ? 9 : 12) : 0))
+            fail("Incorrect explored cells or player pip on minimap");
+    }
+}
+
 static void check_map_controls(void) {
     boot_to_ship(&port);
     hold_keys(0, 25);
+    expect_minimap(0);
     color_t sky[48][60];
     for (unsigned y=0; y<48; y++)
         for (unsigned x=0; x<60; x++)
@@ -446,6 +465,11 @@ static void check_map_controls(void) {
             if (sky[y][x]!=port.pixels[256*(22+y)+178+x])
                 fail("Landing sky changed across map open and resume");
 
+    hold_keys(8,3); hold_keys(0,6);
+    if (map_ink(132,135)==6) fail("Destination label before crossing");
+    hold_keys(4,16); hold_keys(0,5); /* Held Select toggles only once. */
+    hold_keys(8,3); hold_keys(0,6);
+    expect_minimap(1<<4);
     step(&port, 64);
     hold_keys(16, 25);
     hold_keys(0, 8);
@@ -482,6 +506,7 @@ static void check_map_controls(void) {
     port.core->busWrite8(port.core,0x0e00002c,0x12); /* in-game hours */
     port.core->busWrite8(port.core,0x0e00112c,2); /* two missile rooms share this pickup */
     boot_to_game(&port, false);
+    hold_keys(0,8); expect_minimap(1<<4);
     port.core->busWrite8(port.core, port.base+0xc900+0x67-64, 2);
     port.core->busWrite8(port.core, port.base+0xc940, 2); /* sector 2 Metroid */
     hold_keys(8, 4);
@@ -500,6 +525,9 @@ static void check_map_controls(void) {
     hold_keys(256, 4);
     hold_keys(0, 5);
     if (map_ink(60, 33) != 9) fail("Missing defeated Metroid marker");
+    hold_keys(4,3); hold_keys(0,6);
+    hold_keys(8,3); hold_keys(0,6);
+    expect_minimap(0);
     puts("Map controls, three marker types and survey persistence passed. R restored the equipped beam.");
 }
 
@@ -1003,6 +1031,18 @@ void finish_wide_check(const char *rom) {
     printf("Enemy entries at both edges, passage beam at x=%u.\n", farthest_shot);
     void *battery=NULL;
     size_t size=port.core->savedataClone(port.core,&battery);
+    /* The return finishes at F:76. Scan east to the surveyed door at
+       F:77 and across to A:44. The two sides point to sectors 2 and 7. */
+    hold_keys(8,3); hold_keys(0,6);
+    hold_keys(16,3); hold_keys(0,6);
+    expect_map_digit(190,135,2,6);
+    hold_keys(16,3); hold_keys(0,6);
+    expect_map_digit(190,135,7,6);
+    hold_keys(1,3); hold_keys(0,6);
+    expect_map_digit(190,135,7,6);
+    hold_keys(4,3); hold_keys(0,6);
+    hold_keys(8,3); hold_keys(0,6);
+    expect_minimap((1<<4)|(1<<5));
     /* The passage crosses from F:77 east into A:44 and returns west. */
     port.core->busWrite8(port.core,port.base+0xff9b,9);
     hold_keys(0,8);

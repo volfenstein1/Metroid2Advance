@@ -337,6 +337,31 @@ static void hud_char(unsigned slot, unsigned x, unsigned y, unsigned glyph) {
     obj[2] = hud_tile + glyph;
 }
 
+/* One 16x16 OBJ below the counter. Blank cells are transparent. */
+static void draw_minimap(unsigned show) {
+    enum { tile=440, slot=104 };
+    static unsigned old_mask;
+    volatile uint16_t *obj=OAM+4*slot;
+    unsigned mask=show && rd(0xff9b)==4 && !rd(0xd00e) ? wide_minimap_mask() : 0;
+    if (!mask) { obj[0]=0x200; old_mask=0; return; }
+    if (mask!=old_mask) {
+        uint32_t rows[32];
+        for (unsigned i=0;i<32;i++) rows[i]=0;
+        for (unsigned i=0;i<9;i++) if (mask&(1u<<i)) {
+            unsigned x=1+(i%3)*5, y=1+(i/3)*5;
+            for (unsigned j=0;j<4;j++) for (unsigned k=0;k<4;k++) {
+                unsigned px=x+k, py=y+j;
+                unsigned ink=(j==0 || k==0 || j==3 || k==3) ? 8 : i==4 ? 9 : 12;
+                rows[16*(py/8)+8*(px/8)+(py&7)] |= ink<<(4*(px&7));
+            }
+        }
+        volatile uint32_t *dst=(volatile uint32_t *)0x06010000+tile*8;
+        for (unsigned i=0;i<32;i++) dst[i]=rows[i];
+        old_mask=mask;
+    }
+    obj[0]=15; obj[1]=219|(1u<<14); obj[2]=tile;
+}
+
 static void draw_wide_hud(unsigned show) {
     static unsigned old_stats, old_counts;
     unsigned energy = rd(0xd084), ammo = world_word(0xd086);
