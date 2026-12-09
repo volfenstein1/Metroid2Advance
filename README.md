@@ -6,7 +6,7 @@
 
 ## Build your copy from the World ROM
 
-1. Download [the Advance v1.0.0 patch](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.0.0/Metroid-II-Advance-v1.0.0.bps).
+1. Download [the Advance v1.0.1 patch](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.0.1/Metroid-II-Advance-v1.0.1.bps).
 2. Open [Rom Patcher JS](https://www.marcrobledo.com/RomPatcher.js/). For **ROM file**, choose your unmodified Game Boy copy of *Metroid II: Return of Samus (World)*. It should be 262,144 bytes and the displayed MD5 should be `9639948ad274fa15281f549e5f9c4d87`.
 3. For **Patch file**, choose the downloaded `.bps` and click **Apply patch**. Save the result as **Metroid II Advance.gba**. If the patcher uses a `.gb` extension, rename it to `.gba`.
 4. Open **Metroid II Advance.gba** in a Game Boy Advance emulator such as mGBA.
@@ -14,14 +14,14 @@
 For an offline build, put the patch and your World ROM in the same folder and run Floating IPS there:
 
 ```sh
-flips --apply Metroid-II-Advance-v1.0.0.bps "Metroid II - Return of Samus (World).gb" "Metroid II Advance.gba"
+flips --apply Metroid-II-Advance-v1.0.1.bps "Metroid II - Return of Samus (World).gb" "Metroid II Advance.gba"
 ```
 
-The v1.0.0 output is 2,022,592 bytes. Its SHA-256 is `1f3f8d1d7cfb3edb960a1bf8a2dc683edcd47c65b3da11233808ed6a740f090b`. [Release notes](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.0.0)
+The v1.0.1 output is 2,023,916 bytes. Its SHA-256 is `56e1a5fff898972cacee45624afaea427aa033ca1c9e43aaf8c4ac016dc60808`. [Release notes](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.0.1)
 
 ## Inside the Advance version
 
-The screenshots and GIFs below were captured in mGBA from the current Advance source build. Save-platform centering was added after the v1.0.0 patch.
+The screenshots and GIFs below were captured in mGBA from the Advance v1.0.1 release build.
 
 ### Scenery and save platforms
 
