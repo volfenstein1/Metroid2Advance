@@ -89,4 +89,6 @@ Replay the jump, door, combat, progression, and save cases against the World ROM
 
 Choose a small feature set after playing the baseline. A configurable low-energy alert or the ability to pause during the Queen fight are candidates for evaluation. Each proposal should name the inconvenience it addresses and the behavior it intentionally changes. Redux is a reference for these discussions. [Redux project notes](references/Metroid2-Redux/README.md)
 
+**Optional ledge-grab and low-health patches ready for playtesting.** The two patches can be used independently or together. The sound patch adds a quiet gap between low-energy warnings. Samus can catch a ledge when her hand reaches the lip but her boots fall short. Fresh-file runs verified hanging and climbing both sides of the starting ship. [Controls and verification](verification/redux/ledge.md)
+
 **Done when** each chosen feature has a focused playtest, the affected route has been replayed, and the faithful baseline is still available for comparison.

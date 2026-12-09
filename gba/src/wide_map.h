@@ -9,7 +9,12 @@ void wide_save_pillar_position(unsigned address);
 void map_pickup(unsigned item);
 void map_queen(void);
 void map_visit(void);
-unsigned wide_minimap_mask(void);
+/* Shared surface palette entries used by the survey and the gameplay HUD. */
+enum { survey_panel=27, survey_rule=26, survey_fill=6, survey_wall=5,
+       survey_door=61, survey_player=49 };
+enum { mini_visited=256, mini_east=1, mini_west=2, mini_north=4, mini_south=8 };
+enum mini_update { mini_hidden, mini_cached, mini_changed };
+enum mini_update wide_minimap_cells(uint16_t cells[9]);
 int map_display(unsigned keys, const uint16_t *surface, const uint16_t *cave,
                 const uint32_t *pose, const uint8_t *banks);
 void wide_missile_key(unsigned keys);

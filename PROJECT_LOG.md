@@ -2,6 +2,92 @@
 
 Add dated entries at the top after a milestone, a test result, or a decision that affects the port. Record what changed, how it was checked, and what comes next. For a corrected interpretation of the disassembly, include the ROM bank and address plus the bytes or trace that support the correction.
 
+## 2026-12-10 — Advance v1.1.0
+
+The release packages the verified playtest base and both optional IPS add-ons. The README now traces the original game, disassembly, colorization, map projects, sprite and interface references, and verification tools to their authors. [Release and installation](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.1.0) · [Credits and influences](README.md#credits-and-influences)
+
+## 2026-12-10 — Independent ledge and low-energy playtest patches
+
+The playtest base uses World's jump and fall behavior and warning cadence. The ledge IPS adds the catch, stationary hang, climb and jump. The audio IPS keeps the first warning immediate and inserts silence between repeats. The five World intervals are 14, 14, 19, 22 and 24 sound updates in ascending health order. The patched intervals are 56, 56, 76, 88 and 96. Both orders of applying the IPS files reproduced the separately linked combined build byte for byte. [Patches and installation](README.md#optional-patches)
+
+Audio QC found a missed warning after healing to 50 and returning to the same low energy. At World `01:58CD`, the cancellation path clears playback but retains the previous low-energy value at `$D0A1`. A 45 → 50 → 45 trace kept wave effect `$CFE6` at zero on the last hit. The audio patch re-arms that comparison on recovery. The focused replay checks the first warning, audible volume, silence and repeats against an independent World core in every energy band. Both ship ledges also passed in all four configurations. [Audio regression](verification/redux/low-health.c) · [Ledge checks](verification/redux/ledge.md)
+
+Each configuration passed the Advance suite, including map and HUD transitions, suit and cannon art, Queen pause, endings, and save-pillar SRAM cold boots. All 110 title-to-ship frames and 130 pedestal frames in each configuration matched the earlier captures pixel for pixel. The faithful build matched archived Build 48 byte for byte and passed its 2,708-frame World passage comparison. This pass used mGBA and targeted gameplay recordings.
+
+Measured implementation and diagnosis took 119.0 s through the start of focused verification. Initial investigation and final documentation were untimed. The focused matrix took 16.1 s. The four complete Advance runs and frame comparisons took 38.7 s in parallel. After packaging cleanup, a rebuild, repeat patch matrix and centered Redux checks took 39.1 s. The faithful passage took 7.5 s, overlapping the packaging check. The faithful campaign evidence remains the archived Build 48 run.
+
+## 2026-12-10 — Save dialog outline and parallax artwork audit
+
+The pedestal prompt and save confirmation now have a teal rim and dark padding. Across 130 Tower frames, the original lettering and every pixel outside the dialog matched the previous build. The focused save and SRAM cold-boot check took 1.271 s and the full Advance suite passed in 33.078 s. The faithful ROM matched Build 48 byte for byte. Investigation was untimed. [Pedestal capture](verification/redux/save-platform.png)
+
+The seven parallax families were audited against the World cartridge. The landing borrows title-screen stars and four far-wall cave tiles carry Redux shading. The audit also identifies added ambient effects. [Findings by room and tile](verification/redux/parallax-sources.md)
+
+## 2026-12-09 — Restore the original leg length in the stationary hang
+
+The Power and Varia suits use their original leg artwork in both facings. All 128 beam and missile cells matched the earlier hang and pull-up artwork pixel for pixel. The focused replay held each suit and facing for 80 updates and passed in 4.411 s including the build. The full Advance suite passed in 35.048 s. Art restoration was untimed. [Spritesheet](verification/redux/ledge-spritesheet.png) · [Gameplay capture](verification/redux/ledge-grab.gif)
+
+## 2026-12-09 — Stationary ledge hang
+
+The Power and Varia hanging poses now bring the boots three pixels closer to the hips in both facings. Samus holds one frame from the catch until she pulls up, drops or jumps. The focused replay checked each suit and facing for 80 updates and passed in 11.120 s including the build. Every visible Power Suit pixel matched the new sheet throughout the captured holds on both hull edges. The full Advance suite passed in 34.780 s. Art editing was untimed. [Spritesheet](verification/redux/ledge-spritesheet.png) · [Gameplay capture](verification/redux/ledge-grab.gif)
+
+## 2026-12-09 — Jump from a ledge and clear the title flash
+
+Both ship ledges now support Zero Mission’s neutral hop and outward spin jump. Samus can hold Away before pressing A. The gripping arm was shortened in both facings across the catch, idle and pull-up. A new-file frame comparison isolated the title flash to two partially drawn frames. The wide renderer now reveals the completed ship on the same update as before. The ruins save also opens to a complete room. The focused ledge replay passed in 3.457 s including the build, and the full Advance suite passed in 32.784 s. Art editing and investigation were not timed end to end. The faithful ROM matched the verified Build 48 cartridge byte for byte. [Ledge inputs and gameplay capture](verification/redux/ledge.md#jumping-out-of-a-hang) · [Title frame comparison](verification/redux/title-start.png)
+
+## 2026-12-09 — Use the equipped cannon through the ledge animation
+
+The hang and pull-up now turn the standing cannon around its cuff through the whole motion. Holding R on a ledge fits the World missile tip and releasing it restores the beam. The renderer follows the same arm overlap as the regular facing sprites. Both suits passed the ledge replay in 2.581 s and the Advance suite in 31.360 s. All eight landings matched the corresponding native standing pose pixel for pixel. [Gameplay comparison](verification/redux/ledge-cannon-match.png)
+
+## 2026-12-09 — Match the ledge cannon to the aiming sprites
+
+The ledge animation uses each suit’s own downward, diagonal and forward beam artwork. The resting muzzle has the six-by-eight silhouette of the jumping downward aim. The left-facing poses draw the barrel behind the gripping arm. Pixel comparisons matched all three foreground directions for Power and Varia. The focused replay passed in 3.619 s including the build, and the Advance suite passed in 33.188 s. [Aim and ledge comparison](verification/redux/ledge-cannon-match.png)
+
+## 2026-12-09 — Ledge cannon detail
+
+The foreground cannon has a stepped cuff, a shaded barrel seam and a raised muzzle rim around the dark opening. These details turn with the barrel through the right-facing pull-up in both suits. A 260-frame comparison of the west-hull approach found changes confined to the gun on 88 displayed frames. The ledge check passed in 4.025 s including the build, and the Advance suite passed in 34.857 s. [Before and after](verification/redux/ledge-cannon-detail.png)
+
+## 2026-12-09 — Foreground cannon arm on the ledge
+
+In the right-facing hang, a shaded upper-arm plate now joins the shoulder to the elbow and cannon cuff. The muzzle hangs alongside the thigh and swings forward during the pull-up. The west-hull capture shows the revised arm in play. All 72 sheet cells matched the built graphics. Both suits passed the focused ledge replay in 3.404 s, and the Advance suite passed in 33.078 s. [Animation and build details](verification/redux/ledge.md#foreground-cannon-arm)
+
+## 2026-12-09 — Ledge arm overlap and Zero Mission minimap
+
+Samus’s left hand takes her weight in both facings. The cannon is in the foreground facing right and behind the gripping arm facing left. The gameplay minimap now follows the Zero Mission cartridge’s 24×24 layout, corridor openings, door shapes and eight-frame locator blink, using six swatches from the pause map. Waiting for the destination fade before drawing the minimap kept the first cave crossing in sync with World. The icon and count now stay at Y 28 across screen transitions. The new regression detected the former jump on passage frame 906 and checks both horizontal and vertical crossings. The focused ledge check passed in 2.262 s and the Advance suite in 28.109 s. [Pose comparison and verification](verification/redux/ledge.md#arm-overlap-and-minimap) · [Minimap capture](verification/redux/advance-minimap.png)
+
+## 2026-12-09 — Native armor detail on ledges
+
+Samus's ledge frames now reuse the helmet, visor, shoulder and cannon from the native suit sprites, with leg armor from the running, jumping and crouching poses. Separate left and right frames preserve the directional suit details. Each climb ends in its matching native standing frame. Both suits climbed both ship ledges in the focused mGBA replay. The final focused run took 1.783 seconds and the Advance suite took 24.416 seconds. [Pose comparison and verification](verification/redux/ledge.md#native-suit-detail-and-facings)
+
+## 2026-12-09 — Ledge suit colors
+
+The Super Metroid-based hang and climb now share the armor, helmet and cannon colors of the Advance standing and jumping sprites. All 36 silhouettes match the preceding revision pixel for pixel. The focused ledge replay passed in 2.368 seconds and the Advance suite passed in 25.225 seconds. [Side-by-side comparison](verification/redux/ledge-suit-colors.png)
+
+## 2026-12-09 — Super Metroid ledge sprites
+
+Samus's hanging and climbing frames now draw on the SNES raised-knee, jumping and kneeling sprites. The new frames give Power and Varia distinct shoulder plates and carry the cannon from a low hang into a level recovery. Both hull approaches and the resting cycle passed the focused mGBA check in 2.274 seconds. The Advance suite passed in 25.405 seconds. [Sprites, capture and verification](verification/redux/ledge.md#super-metroid-sprite-revision)
+
+## 2026-12-09 — Hanging and pull-up artwork
+
+The new Power and Varia Suit frames use the Zero Mission Power Grip as a pose reference. Samus settles under a fixed glove during a three-pose idle, tucks her knees as she rises, then levels her cannon as the forward boot takes her weight. The editable indexed sheet drives the test ROM. Both ship approaches and the resting cycle passed the focused mGBA replay in 12.0 seconds including the build. The Advance suite passed in 34.9 seconds. [Animation, sheets and verification](verification/redux/ledge.md#power-grip-pose-study)
+
+## 2026-12-09 — Always-visible minimap
+
+The minimap appears during normal gameplay for new files and existing saves, including files that previously had it switched off. The map screen no longer offers a Select toggle. The Advance suite passed in 39.0 seconds, covering fresh files, Select on the map, the explored passage and a cold boot with the former setting cleared. Reusing the rendered tiles across door transitions resolved a camera timing difference. The minimap checks took 67.4 seconds including three earlier runs. The faithful campaign suite running alongside this work passed in 18m30s. [HUD and save checks](verification/redux/wide.c)
+
+## 2026-12-09 — Ledge sprite refinement
+
+The gripping arm has a fuller armored silhouette, shading and a rounded glove. The elbow bends through the pull-up while the glove remains on the edge. The revised animation uses both suit palettes and faces both directions. The focused ledge check passed in 11.7 seconds including the build, and the Advance suite passed in 35.0 seconds. [Animation and verification](verification/redux/ledge.md)
+
+## 2026-12-09 — Ledge-grab playtest
+
+The Advance test build lets Samus catch exposed edges from the start. Holding toward a lip near the apex of a jump or while falling catches it. A fresh press of Up, A, or toward climbs onto the surface in 16 updates. Down or away releases the hold. The Power Suit and Varia Suit each have a free-hand grip and a pull-up animation. [Ship playtest](verification/redux/ledge-grab.gif)
+
+Fresh-file mGBA runs reached both sides of the hull and compared the approach with World. The floor and headroom checks read the live collision map, so a low ceiling blocks the climb and a destroyed support releases the hand. The focused regression also covers damage, both drop inputs, pausing and Space Jump priority. Implementation and route exploration through the playable candidate took 17m33s. The final focused check passed in 2.35s, the Advance and centered Redux suites in 34.2s, and the full faithful campaign suite in 17m39s. A clean Advance build reproduced the test ROM. [Route, fixtures and timings](verification/redux/ledge.md)
+
+## 2026-12-09 — Zero Mission-style HUD minimap
+
+The optional minimap draws blue explored rooms on a dark panel. Shared walls open at confirmed passages, and a pulsing square follows Samus at the center. The widescreen regression suite passed in 23.6 seconds, including sprite bounds, unexplored cells, the first eastward connection and save persistence. The README capture shows the rebuilt HUD during the surface replay. [Minimap screenshot](verification/redux/advance-minimap.png)
+
 ## 2026-12-09 — Cross-sector passage labels and optional minimap
 
 Both pause maps mark explored cross-sector passages using the recorded doorway and show the destination sector under the selected screen’s details. Select toggles a 3×3 minimap below the Metroid counter. It uses the room map’s explored connections and starts disabled. Saving records the preference in the active file’s survey header.

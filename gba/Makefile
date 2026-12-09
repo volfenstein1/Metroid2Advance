@@ -211,7 +211,7 @@ check-mgba-scx: build/check-mgba-scx build/mgba-scx-latch.so
 # Color edition uses the same translated game code and a separate video object.
 REDUX := ../references/Metroid2-Redux/SRC
 REDUX_INPUTS := $(shell find $(REDUX)/gfx $(REDUX)/tilesets -type f 2>/dev/null)
-build/generated/redux_colors.h build/generated/diagonal_art.h &: tools/redux_colors.py tools/redux_art.py tools/diagonal_art.py $(REDUX)/bank_006.asm $(REDUX)/data/sprites_credits.asm $(REDUX)/data/sprites_samus.asm $(REF)/SRC/data/sprites_samus.asm $(REF)/SRC/data/sprites_credits.asm $(REF)/SRC/data/sprites_creditsPointers.asm $(REF)/SRC/gfx/titleCredits/creditsSprTiles.chr $(wildcard $(REF)/SRC/tilesets/*.chr $(REF)/SRC/gfx/samus/*.chr) $(REDUX)/colors.asm $(REDUX)/maps/doors.asm $(REDUX_INPUTS) $(REF)/out/M2RoS.sym $(wildcard $(REF)/SRC/tilesets/*_metatiles.asm) $(REF)/SRC/data/title_tilemap.asm | build
+build/generated/redux_colors.h build/generated/diagonal_art.h &: tools/redux_colors.py tools/redux_art.py tools/diagonal_art.py art/samus-ledge.bmp $(REDUX)/bank_006.asm $(REDUX)/data/sprites_credits.asm $(REDUX)/data/sprites_samus.asm $(REF)/SRC/data/sprites_samus.asm $(REF)/SRC/data/sprites_credits.asm $(REF)/SRC/data/sprites_creditsPointers.asm $(REF)/SRC/gfx/titleCredits/creditsSprTiles.chr $(wildcard $(REF)/SRC/tilesets/*.chr $(REF)/SRC/gfx/samus/*.chr) $(REDUX)/colors.asm $(REDUX)/maps/doors.asm $(REDUX_INPUTS) $(REF)/out/M2RoS.sym $(wildcard $(REF)/SRC/tilesets/*_metatiles.asm) $(REF)/SRC/data/title_tilemap.asm | build
 	mkdir -p $(@D)
 	$(PYTHON) -B $< $(REDUX) $(REF) build/generated/redux_colors.h.tmp build/generated/diagonal_art.h.tmp
 	mv build/generated/redux_colors.h.tmp build/generated/redux_colors.h
@@ -237,7 +237,7 @@ check-redux: redux build/check-redux
 	build/check-redux "$(WORLD)" build/metroid2-redux.gba $(VERIFY)/passage/route.txt
 .PHONY: check-redux
 
-WIDE_BANKS := $(addprefix build/wide/bank,$(addsuffix .c,0 1 2 3))
+WIDE_BANKS := $(addprefix build/wide/bank,$(addsuffix .c,0 1 2 3 4))
 $(WIDE_BANKS) &: tools/translate.py tools/timing.py $(REF)/out/M2RoS.gb $(REF)/out/M2RoS.sym $(wildcard $(REF)/SRC/bank_*.asm) $(REF)/SRC/macros.asm
 	$(PYTHON) -B tools/translate.py --wide $(REF) build/wide
 
@@ -257,22 +257,74 @@ build/wide-aim.o: src/wide_aim.c src/wide_gameplay.h src/logic.h build/generated
 build/wide-scene.o: src/scene.c src/logic.h src/wide_gameplay.h src/wide_map.h Makefile
 	$(CLANG) $(CFLAGS) -DWIDE_HUD -c $< -o $@
 
-build/wide-video.o: src/video.c src/wide_gameplay.h src/redux_video.h src/wide_hud.h src/wide_ambient.h src/logic.h build/generated/redux_colors.h
+build/wide-video.o: src/video.c src/wide_gameplay.h src/wide_map.h src/redux_video.h src/wide_hud.h src/wide_ambient.h src/logic.h build/generated/redux_colors.h
 	$(CLANG) $(CFLAGS) -DREDUX_COLORS -DWIDE_HUD -Ibuild/generated -c $< -o $@
 
-build/metroid2-wide.elf: $(filter-out build/scene.o build/video.o $(WIDE_BANKS:build/wide/%.c=build/generated/%.o),$(OBJ)) $(WIDE_BANKS:.c=.o) build/wide-scene.o build/wide-map.o build/wide-aim.o build/wide-video.o gba.ld
-	$(CLANG) $(TARGET) -nostdlib -fuse-ld=lld -Wl,-T,gba.ld,-Map,build/metroid2-wide.map $(filter-out gba.ld,$^) -o $@
+build/wide-ledge.o: src/wide_ledge.c src/wide_gameplay.h src/wide_map.h src/logic.h | build
+	$(CLANG) $(CFLAGS) -c $< -o $@
 
-build/metroid2-wide.gba: build/metroid2-wide.elf tools/header.py
-	$(OBJCOPY) -O binary $< $@
+# Keep the layout fixed so both IPS overlays can be applied in either order.
+WIDE_OBJ := $(filter-out build/scene.o build/video.o $(WIDE_BANKS:build/wide/%.c=build/generated/%.o),$(OBJ)) $(WIDE_BANKS:.c=.o) build/wide-scene.o build/wide-map.o build/wide-aim.o build/wide-ledge.o build/wide-video.o
+WIDE_STEMS := metroid2-wide metroid2-wide-ledge metroid2-wide-slow-beep metroid2-wide-both
+WIDE_ELF := $(addprefix build/,$(addsuffix .elf,$(WIDE_STEMS)))
+WIDE_ROM := $(WIDE_ELF:.elf=.gba)
+build/options/metroid2-wide-ledge.o build/options/metroid2-wide-both.o: LEDGE := 1
+build/options/metroid2-wide-slow-beep.o build/options/metroid2-wide-both.o: SLOW_BEEP := 1
+build/options/%.o: src/wide_options.S Makefile | build
+	mkdir -p $(@D)
+	$(CLANG) $(TARGET) -DLEDGE=$(or $(LEDGE),0) -DSLOW_BEEP=$(or $(SLOW_BEEP),0) -c $< -o $@
+
+$(WIDE_ELF): build/%.elf: $(WIDE_OBJ) build/options/%.o gba.ld
+	$(CLANG) $(TARGET) -nostdlib -fuse-ld=lld -Wl,-T,gba.ld,-Map,$(@:.elf=.map) $(filter-out gba.ld,$^) -o $@
+
+build/metroid2-wide.gba build/metroid2-wide-slow-beep.gba: DROP_ART := --remove-section=.ledge_art
+$(WIDE_ROM): build/%.gba: build/%.elf tools/header.py
+	$(OBJCOPY) $(DROP_ART) -O binary $< $@
 	$(PYTHON) tools/header.py $@
 
 wide: build/metroid2-wide.gba
 .PHONY: wide
 
+PATCH_DIR := ../releases/playtest
+PATCH_BASE := $(PATCH_DIR)/Advance-playtest.bps
+PATCH_LEDGE := $(PATCH_DIR)/Ledge-hang.ips
+PATCH_BEEP := $(PATCH_DIR)/Slower-low-health-beep.ips
+$(PATCH_DIR):
+	mkdir -p $@
+# The translator validates this reconstruction against the World SHA-256.
+$(PATCH_BASE): build/metroid2-wide.gba $(REF)/out/M2RoS.gb | $(PATCH_DIR)
+	flips --create --bps $(REF)/out/M2RoS.gb $< $@
+$(PATCH_LEDGE): build/metroid2-wide.gba build/metroid2-wide-ledge.gba | $(PATCH_DIR)
+	flips --create --ips $^ $@
+$(PATCH_BEEP): build/metroid2-wide.gba build/metroid2-wide-slow-beep.gba | $(PATCH_DIR)
+	flips --create --ips $^ $@
+patches: $(PATCH_BASE) $(PATCH_LEDGE) $(PATCH_BEEP)
+.PHONY: patches
+
 build/check-wide: $(VERIFY)/redux/passage.c $(VERIFY)/redux/wide.c $(VERIFY)/replay.c $(VERIFY)/replay.h | build
 	$(CC) -std=gnu11 -O2 -Wall -Wextra -DCHECK_WIDE $(filter %.c,$^) -lmgba -o $@
 
-check-wide: wide build/check-wide
+build/check-ledge: $(VERIFY)/redux/ledge.c $(VERIFY)/replay.c $(VERIFY)/replay.h | build
+	$(CC) -std=gnu11 -O2 -Wall -Wextra $(filter %.c,$^) -lmgba -o $@
+
+check-ledge: wide build/metroid2-wide-ledge.gba build/check-ledge
+	build/check-ledge "$(WORLD)" build/metroid2-wide.gba off
+	build/check-ledge "$(WORLD)" build/metroid2-wide-ledge.gba
+.PHONY: check-ledge
+
+check-wide: wide build/check-wide check-ledge
 	build/check-wide "$(WORLD)" build/metroid2-wide.gba $(VERIFY)/passage/route.txt
 .PHONY: check-wide
+
+build/check-health: $(VERIFY)/redux/low-health.c $(VERIFY)/replay.c $(VERIFY)/replay.h | build
+	$(CC) -std=gnu11 -O2 -Wall -Wextra $(filter %.c,$^) -lmgba -o $@
+
+check-patches: patches $(WIDE_ROM) build/check-health check-ledge
+	$(PYTHON) $(VERIFY)/redux/patches.py "$(WORLD)" $(PATCH_BASE) $(PATCH_LEDGE) $(PATCH_BEEP)
+	build/check-ledge "$(WORLD)" build/metroid2-wide-slow-beep.gba off
+	build/check-ledge "$(WORLD)" build/metroid2-wide-both.gba
+	build/check-health "$(WORLD)" build/metroid2-wide.gba original
+	build/check-health "$(WORLD)" build/metroid2-wide-ledge.gba original
+	build/check-health "$(WORLD)" build/metroid2-wide-slow-beep.gba slow
+	build/check-health "$(WORLD)" build/metroid2-wide-both.gba slow
+.PHONY: check-patches

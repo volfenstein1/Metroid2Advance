@@ -2,10 +2,12 @@
 #include "diagonal_art.h"
 
 enum { player_tile = 512, shot_tile = 576 };
+_Static_assert(sizeof ledge_samusPowerSuit == 4 * LEDGE_FRAMES * 256 * sizeof(uint32_t),
+               "ledge frames must be 32x64 objects");
 
 unsigned aim_enabled(void) {
     unsigned pose = rd(0xd020);
-    return (buttons_held & 512) && rd(0xff9b) == 4 && !rd(0xd00e) &&
+    return (buttons_held & 512) && wide_ledge_frame() < 0 && rd(0xff9b) == 4 && !rd(0xd00e) &&
            (pose <= 4 || pose == 7 || pose == 9 || pose == 10);
 }
 
@@ -18,14 +20,19 @@ static unsigned frame_index(void) {
     return frame + 6*(left + 2*(down + 2*(rd(0xd04d) == 8)));
 }
 
-unsigned emit_aim_pose(void) {
-    if (!aim_enabled()) return 0;
+unsigned emit_wide_pose(void) {
+    int grip = wide_ledge_frame();
+    if (grip < 0 && !aim_enabled()) return 0;
+    unsigned varia = !!(rd(0xd045) & 64);
+    unsigned tile = grip >= 0 ? varia * LEDGE_FRAMES + grip : frame_index() + varia * 48;
+    if (grip >= 0 && rd(0xd04d) == 8) tile += 2 * LEDGE_FRAMES;
+    unsigned style = grip >= 0 ? LEDGE_BODY_FLAG | (!rd(0xd02b) ? 32 : 0) : 0;
     unsigned i = rd(0xff8d);
     if (i < 160) {
         wr(0xc000+i, rd(0xffc4));
         wr(0xc001+i, rd(0xffc5));
-        wr(0xc002+i, frame_index() + ((rd(0xd045) & 64) ? 48 : 0));
-        wr(0xc003+i, AIM_BODY | (rd(0xffc7) ? 16 : 0) | (rd(0xd057) ? 0 : 128));
+        wr(0xc002+i, tile);
+        wr(0xc003+i, WIDE_BODY | style | (rd(0xffc7) ? 16 : 0) | (rd(0xd057) ? 0 : 128));
         wr(0xff8d, i+4);
     }
     return 1;
@@ -76,20 +83,30 @@ void mark_aim_shot(unsigned position) {
     if (aim == 1 || aim == 2) wr(0xffc7, AIM_SHOT | (rd(position-2) == 2 ? 32 : 0) | (aim == 2 ? 64 : 0));
 }
 
-void show_aim_sprite(volatile uint16_t *entry, const uint8_t *obj, unsigned bank, int y_offset) {
+void show_wide_sprite(volatile uint16_t *entry, const uint8_t *obj, unsigned bank, int y_offset) {
     unsigned attr = obj[3], tile = obj[2];
     int x = wide_sprite_x(obj[1]), y = (int)obj[0]-8+y_offset;
-    if ((attr & 15) == AIM_BODY) {
+    if ((attr & 15) == WIDE_BODY) {
         static unsigned cached;
-        if (cached != tile+1) {
-            const uint32_t *sheet = tile < 48 ? aim_samusPowerSuit : aim_samusVariaSuit;
-            const uint32_t *frame = sheet + 512*(tile < 48 ? tile : tile-48);
+        unsigned ledge = (attr & LEDGE_BODY_FLAG) && tile < 4 * LEDGE_FRAMES;
+        unsigned facing_offset = ledge && (attr & 32) ? LEDGE_FRAMES : 0;
+        unsigned key = tile + 1 + (ledge ? 96 + 4*facing_offset : 0);
+        if (cached != key) {
+            unsigned weapon_offset = ledge && tile >= 2 * LEDGE_FRAMES ? 2 * LEDGE_FRAMES : 0;
+            tile -= weapon_offset;
+            unsigned count = ledge ? LEDGE_FRAMES : 48;
+            unsigned words = ledge ? 256 : 512;
+            const uint32_t *sheet = ledge
+                ? (tile < count ? ledge_samusPowerSuit : ledge_samusVariaSuit)
+                : (tile < count ? aim_samusPowerSuit : aim_samusVariaSuit);
+            unsigned index = (tile < count ? tile : tile - count) + facing_offset + weapon_offset;
+            const uint32_t *frame = sheet + words * index;
             volatile uint32_t *dst = (volatile uint32_t *)0x06010000 + player_tile*8;
-            for (unsigned i = 0; i < 512; i++) dst[i] = frame[i];
-            cached = tile+1;
+            for (unsigned i = 0; i < words; i++) dst[i] = frame[i];
+            cached = key;
         }
-        entry[0] = (y-32) & 255;
-        entry[1] = ((x-32) & 511) | (3u << 14);
+        entry[0] = ((y-32) & 255) | (ledge ? 2u << 14 : 0);
+        entry[1] = ((x - (ledge ? 16 : 32)) & 511) | (3u << 14);
         entry[2] = player_tile | (5u << 12) | ((attr & 16) << 11) | ((attr & 128) << 4);
     } else {
         /* Rotate the equipped beam or missile artwork into an 8x8 diagonal. */

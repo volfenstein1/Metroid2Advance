@@ -1,6 +1,27 @@
 #include "logic.h"
 #ifdef WIDE_HUD
 #include "wide_gameplay.h"
+
+/* World owns the wave channel while a health warning plays. Silence it
+   between bursts and resume the original playback routine on the next beat.
+   A new warning or cancellation goes directly to the cartridge handler. */
+unsigned wide_wait_between_beeps(void) {
+    enum { wave_timer = 0xcfe8, wave_length = 0xcfe9, wave_volume = 0xff1c };
+    unsigned timer = rd(wave_timer), length = rd(wave_length);
+    if (timer == 1) {
+        wr(wave_volume, 0);
+        wr(wave_timer, 4 * length);
+        return 1;
+    }
+    if (timer <= length) return 0;
+    if (timer == length + 1) {
+        wr(wave_timer, 1);
+        return 0;
+    }
+    wr(wave_timer, timer - 1);
+    return 1;
+}
+
 #endif
 
 Registers regs;
@@ -151,6 +172,7 @@ void scene_step(unsigned keys) {
     uint8_t mode = rd(0xff9b);
     buttons_held = keys;
 #ifdef WIDE_HUD
+    if (mode != 8 && (!wide_playfield() || rd(0xc463) || rd(0xd063))) wide_reset_ledge();
     wide_missile_key(keys);
     if (keys & 256) buttons_held &= ~4u;
     /* Down selects the angle while aiming. Keep it out of the original

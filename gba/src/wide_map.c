@@ -49,8 +49,8 @@ static int direction_index(unsigned mask) {
     switch (mask) { case 1:return 0; case 2:return 1; case 4:return 2; default:return 3; }
 }
 static const int8_t dx[]={1,-1,0,0}, dy[]={0,0,-1,1};
-static unsigned overview, minimap_on;
-static unsigned mini_room, mini_mask;
+static unsigned overview;
+static unsigned mini_room;
 static unsigned suit_open WORK, beam_cursor WORK, owned_beams WORK;
 static const char *const beam_names[] = {"POWER", "ICE", "WAVE", "SPAZER", "PLASMA"};
 
@@ -77,7 +77,6 @@ void map_load(unsigned existing) {
     volatile uint8_t *detail=terrain_record();
     for (unsigned i=0;i<sizeof terrain;i++)
         ((uint8_t *)terrain)[i]=valid && p[2]>=4 ? detail[i] : 0;
-    minimap_on=valid && p[2]>=3 && (p[3]&0x80);
     mini_room=0xffff;
     owned_beams = 1;
     if (existing && rd(0xd0a3)<3) remember_beam(rd(0xa01e + 64*rd(0xd0a3)));
@@ -124,7 +123,7 @@ void wide_save_platform(void) {
     }
     links[0]=passage_count; links[1]=passage_count>>8;
     remember_beam(rd(0xd055));
-    p[3]=owned_beams | (minimap_on ? 0x80 : 0); p[1]='2'; p[2]=4; p[0]='M';
+    p[3]=owned_beams; p[1]='2'; p[2]=4; p[0]='M';
 }
 static int completed(const struct Point *p,unsigned beam);
 void map_visit(void) {
@@ -217,11 +216,11 @@ enum { DARK=1, GRID, RULE, FILL, LIT, CYAN, WHITE, GOLD, COPPER, SAGE, PANEL, SO
 static void map_colors(const uint16_t *surface, const uint16_t *cave) {
     volatile uint16_t *pal=(volatile uint16_t *)0x050001e0;
     pal[DARK]=surface[0];       pal[GRID]=cave[3];
-    pal[RULE]=surface[26];       pal[FILL]=surface[6];
-    pal[LIT]=surface[5];        pal[CYAN]=surface[61];
-    pal[WHITE]=surface[49];     pal[GOLD]=surface[53];
+    pal[RULE]=surface[survey_rule];       pal[FILL]=surface[survey_fill];
+    pal[LIT]=surface[survey_wall];        pal[CYAN]=surface[survey_door];
+    pal[WHITE]=surface[survey_player];     pal[GOLD]=surface[53];
     pal[COPPER]=surface[54];    pal[SAGE]=surface[58];
-    pal[PANEL]=surface[27];     pal[SOFT]=cave[5];
+    pal[PANEL]=surface[survey_panel];     pal[SOFT]=cave[5];
     pal[ARMOR_SHADOW]=surface[55]; pal[CANNON_SHADOW]=surface[59]; pal[HELMET_RED]=surface[62];
 }
 static void dot(unsigned x,unsigned y,unsigned ink) {
@@ -377,13 +376,16 @@ enum { map_x=10, map_y=25, map_size=112, local_size=16, local_side=map_size/loca
        local_inset=(map_size-local_side*local_size)/2,
        local_count=local_side*local_side };
 static uint16_t nearby[local_count] WORK;
-static int next_screen(unsigned id,unsigned d) {
+static int adjacent_screen(unsigned id,unsigned d) {
     const uint8_t *walls=cartridge+((id>>8)+9)*0x4000+512;
     unsigned c=id&255, x=(c&15)+dx[d], y=(c>>4)+dy[d];
     if (!(walls[c]&(1u<<d))) {
         unsigned n=((y&15)<<4)|(x&15);
         if (!(walls[n]&(1u<<(d^1))) && screen_blocks(id>>8,n)) return (id&~255)|n;
     }
+    return -1;
+}
+static int passage_screen(unsigned id,unsigned d) {
     int reverse=-1;
     for (unsigned i=0;i<passage_count;i++) {
         unsigned source=passages[i].source, dest=passages[i].dest;
@@ -392,6 +394,10 @@ static int next_screen(unsigned id,unsigned d) {
         if (dest==id && (source>>11)==(d^1)) reverse=source&2047;
     }
     return reverse;
+}
+static int next_screen(unsigned id,unsigned d) {
+    int n=adjacent_screen(id,d);
+    return n>=0 ? n : passage_screen(id,d);
 }
 static inline __attribute__((always_inline)) void project_rooms(uint16_t *rooms,unsigned side,unsigned area,unsigned cell) {
     unsigned count=side*side, center=count/2;
@@ -416,18 +422,32 @@ static inline __attribute__((always_inline)) void project_rooms(uint16_t *rooms,
     }
 }
 
-unsigned wide_minimap_mask(void) {
+enum mini_update wide_minimap_cells(uint16_t cells[9]) {
     unsigned area=player_sector(), cell=player_cell();
-    if (!minimap_on || area>=7 || !visited(area,cell)) return 0;
+    if (area>=7 || !visited(area,cell)) return mini_hidden;
     unsigned id=(area<<8)|cell;
-    if (id!=mini_room) {
-        uint16_t rooms[9];
-        project_rooms(rooms,3,area,cell);
-        mini_mask=0;
-        for (unsigned i=0;i<9;i++) if (rooms[i]!=0xffff) mini_mask|=1u<<i;
-        mini_room=id;
+    if (id==mini_room) return mini_cached;
+    uint16_t rooms[9];
+    project_rooms(rooms,3,area,cell);
+    for (unsigned row=0;row<3;row++) for (unsigned col=0;col<3;col++) {
+        unsigned i=3*row+col;
+        unsigned edges=0;
+        if (rooms[i]!=0xffff) {
+            edges=mini_visited;
+            for (unsigned d=0;d<4;d++) {
+                int n=adjacent_screen(rooms[i],d);
+                unsigned door=n<0;
+                if (door) n=passage_screen(rooms[i],d);
+                if (n<0 || !visited(n>>8,n&255)) continue;
+                unsigned x=col+dx[d], y=row+dy[d];
+                if (x<3 && y<3 && rooms[3*y+x]!=n) continue;
+                edges|=1u<<(d+4*door);
+            }
+        }
+        cells[i]=edges;
     }
-    return mini_mask;
+    mini_room=id;
+    return mini_changed;
 }
 
 static int cell_origin(unsigned area,unsigned c, int *x, int *y) {
@@ -644,7 +664,7 @@ static void draw_map(void) {
     }
     box(0,143,240,17,PANEL);box(0,143,240,1,RULE);
     label(3,150,"B SUIT",GOLD);label(44,150,overview?"A ROOM":"A SECTOR",CYAN);
-    label(99,150,"L/R",SOFT);label(127,150,minimap_on?"SEL MINI ON":"SEL MINI OFF",minimap_on?CYAN:SOFT);
+    label(99,150,"L/R",SOFT);
     label(204,150,"START",WHITE);
 }
 
@@ -778,7 +798,6 @@ int map_display(unsigned keys, const uint16_t *surface, const uint16_t *cave,
             dirty_beams|=1u<<beam_cursor;
         }
     } else {
-        if(edge&4){minimap_on=!minimap_on;mini_room=0xffff;changed=1;}
         if(edge&1){overview=!overview;changed=1;}
         if(edge&768){overview=1;sector=sector+((edge&256)?1:6);if(sector>=7)sector-=7;cursor=sector==player_sector()?player_cell():0x77;changed=1;}
         unsigned move=keys&240;

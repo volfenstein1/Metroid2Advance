@@ -3,18 +3,23 @@
 #include "logic.h"
 #include "wide_map.h"
 
-enum { AIM_BODY = 13, AIM_SHOT = 14 };
-static inline int aim_sprite(const uint8_t *obj) {
-    return ((obj[3] & 15) == AIM_BODY && obj[2] < 96) ||
+enum { WIDE_BODY = 13, AIM_SHOT = 14, LEDGE_BODY_FLAG = 64, LEDGE_FRAMES = 16 };
+static inline int wide_custom_sprite(const uint8_t *obj) {
+    return ((obj[3] & 15) == WIDE_BODY && obj[2] < 96) ||
            ((obj[3] & 15) == AIM_SHOT && (obj[2] == 0x7e || obj[2] == 0x98));
 }
 extern int view_y_offset;
+extern const uint8_t wide_ledge_enabled, wide_slow_beep_enabled;
+unsigned wide_wait_between_beeps(void);
+unsigned wide_update_ledge(void);
+void wide_reset_ledge(void);
+int wide_ledge_frame(void);
 unsigned aim_enabled(void);
-unsigned emit_aim_pose(void);
+unsigned emit_wide_pose(void);
 void init_aim_shot(unsigned slot);
 void rotate_aim_motion(unsigned position);
 void mark_aim_shot(unsigned position);
-void show_aim_sprite(volatile uint16_t *entry, const uint8_t *obj, unsigned bank, int y_offset);
+void show_wide_sprite(volatile uint16_t *entry, const uint8_t *obj, unsigned bank, int y_offset);
 
 static inline unsigned wide_playfield(void) {
     return rd(0xff9b) == 4 && rd(0xd08b) != 0x11 && !rd(0xd00e);

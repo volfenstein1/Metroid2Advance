@@ -300,9 +300,60 @@ static void draw_recharge(unsigned show) {
 
 #include "wide_ambient.h"
 
+enum { mini_tile=440, mini_marker_tile=456, mini_marker_obj=104, mini_bank=4,
+       mini_background=8, mini_grid, mini_copper, mini_outline, mini_passage, mini_marker };
+
+static void init_minimap(void) {
+    static const uint8_t swatches[]={survey_panel,survey_rule,survey_fill,survey_wall,survey_door,survey_player};
+    for (unsigned i=0;i<sizeof swatches;i++)
+        OBJ_PALETTE[16*mini_bank+mini_background+i]=colors_surface[swatches[i]];
+    volatile uint32_t *tiles=(volatile uint32_t *)0x06010000+mini_tile*8;
+    for (unsigned i=0;i<16*8;i++) tiles[i]=0;
+    for (unsigned i=0;i<8;i++) tiles[(mini_marker_tile-mini_tile)*8+i]=mini_marker*0x11111111u;
+}
+
+/* Five 32x16 objects surround the cartridge's 160x8 message row. Their
+   transparent centers leave the window lettering and blinking objects live. */
+enum { save_border_tile = 464, save_border_obj = 106, save_border_parts = 5 };
+static void init_save_border(void) {
+    volatile uint32_t *tiles = (volatile uint32_t *)0x06010000 + save_border_tile*8;
+    for (unsigned cap = 0; cap < 2; cap++) {
+        for (unsigned y = 0; y < 16; y++) {
+            for (unsigned tile = 0; tile < 4; tile++) {
+                uint32_t row = 0;
+                for (unsigned col = 0; col < 8; col++) {
+                    unsigned x = cap ? 8*tile+col : 32;
+                    unsigned edge = y < 8 ? y : 15-y;
+                    if (x < edge) edge = x;
+                    /* The pedestal ring's teal rim, with dark padding. */
+                    unsigned ink = edge < 4 ? 8 : 0;
+                    if (edge == 1) ink = 12;
+                    row |= ink << (4*col);
+                }
+                tiles[cap*64 + (y/8*4+tile)*8 + y%8] = row;
+            }
+        }
+    }
+    for (unsigned i = 0; i < save_border_parts; i++) {
+        volatile uint16_t *obj = OAM + 4*(save_border_obj+i);
+        unsigned end = i == save_border_parts-1;
+        obj[1] = (VIEW_X + 32*i) | (end << 12) | (2u << 14);
+        obj[2] = save_border_tile + (i == 0 || end ? 8 : 0);
+    }
+}
+
+static void show_save_border(unsigned show) {
+    unsigned attr = show ? (1u << 14) | (VIEW_Y+128+8-4) : 0x200;
+    volatile uint16_t *obj = OAM + 4*save_border_obj;
+    if (*obj != attr)
+        for (unsigned i = 0; i < save_border_parts; i++) obj[4*i] = attr;
+}
+
 static void init_wide_hud(void) {
+    init_minimap();
     init_ambient();
     init_recharge_art();
+    init_save_border();
     volatile uint32_t *stars = (volatile uint32_t *)0x06000000 + 401*8;
     for (unsigned i=0; i<sizeof landing_star_rows / sizeof *landing_star_rows; i++)
         stars[i] = landing_star_rows[i];
@@ -337,29 +388,54 @@ static void hud_char(unsigned slot, unsigned x, unsigned y, unsigned glyph) {
     obj[2] = hud_tile + glyph;
 }
 
-/* One 16x16 OBJ below the counter. Blank cells are transparent. */
-static void draw_minimap(unsigned show) {
-    enum { tile=440, slot=104 };
-    static unsigned old_mask;
-    volatile uint16_t *obj=OAM+4*slot;
-    unsigned mask=show && rd(0xff9b)==4 && !rd(0xd00e) ? wide_minimap_mask() : 0;
-    if (!mask) { obj[0]=0x200; old_mask=0; return; }
-    if (mask!=old_mask) {
-        uint32_t rows[32];
-        for (unsigned i=0;i<32;i++) rows[i]=0;
-        for (unsigned i=0;i<9;i++) if (mask&(1u<<i)) {
-            unsigned x=1+(i%3)*5, y=1+(i/3)*5;
-            for (unsigned j=0;j<4;j++) for (unsigned k=0;k<4;k++) {
-                unsigned px=x+k, py=y+j;
-                unsigned ink=(j==0 || k==0 || j==3 || k==3) ? 8 : i==4 ? 9 : 12;
-                rows[16*(py/8)+8*(px/8)+(py&7)] |= ink<<(4*(px&7));
-            }
+/* Each room is an 8x8 Zero Mission HUD tile. The low four bits open
+   continuous corridors. The next four cut a two-pixel door into a wall. */
+static void minimap_tile(unsigned i,unsigned edges) {
+    unsigned fill=edges&mini_visited ? mini_copper : mini_background;
+    unsigned wall=edges&mini_visited ? mini_outline : mini_grid;
+    unsigned doors=edges>>4;
+    volatile uint32_t *tile=(volatile uint32_t *)0x06010000+8*(mini_tile+i%3+4*(i/3));
+    for (unsigned y=0;y<8;y++) {
+        unsigned end=y==0 ? mini_north : y==7 ? mini_south : 0;
+        uint32_t row;
+        if (end && !(edges&end)) {
+            row=wall*0x11111111u;
+        } else {
+            row=fill*0x11111111u;
+            if (!(edges&mini_west)) row=(row&~15u)|wall;
+            if (!(edges&mini_east)) row=(row&0x0fffffffu)|((uint32_t)wall<<28);
         }
-        volatile uint32_t *dst=(volatile uint32_t *)0x06010000+tile*8;
-        for (unsigned i=0;i<32;i++) dst[i]=rows[i];
-        old_mask=mask;
+        /* Each half of a door is two pixels deep, with a wall shoulder
+           on either side of its two-pixel opening. */
+        if (y>=2 && y<=5) {
+            unsigned ink=(y==3 || y==4) ? mini_passage : wall;
+            if (doors&mini_west) row=(row&0xffffff00u)|ink*0x11u;
+            if (doors&mini_east) row=(row&0x00ffffffu)|ink*0x11000000u;
+        }
+        if ((y<2 && (doors&mini_north)) || (y>=6 && (doors&mini_south)))
+            row=(row&0xff0000ffu)|wall*0x00100100u|mini_passage*0x00011000u;
+        tile[y]=row;
     }
-    obj[0]=15; obj[1]=219|(1u<<14); obj[2]=tile;
+}
+
+static void draw_minimap(unsigned show) {
+    volatile uint16_t *marker=OAM+4*mini_marker_obj, *map=marker+4;
+    uint16_t cells[9];
+    /* Publish the new survey once the destination has finished fading in. */
+    enum mini_update update=show && rd(0xff9b)==4 && !rd(0xd00e) && rd(0xd07e)==0x93
+        ? wide_minimap_cells(cells) : mini_hidden;
+    if (update==mini_hidden) { marker[0]=map[0]=0x200; return; }
+    if (update==mini_changed) {
+        static uint16_t rendered[9];
+        for (unsigned i=0;i<9;i++) {
+            if (cells[i]+1==rendered[i]) continue;
+            minimap_tile(i,cells[i]);
+            rendered[i]=cells[i]+1;
+        }
+    }
+    map[0]=2; map[1]=214|(2u<<14); map[2]=mini_tile|(mini_bank<<12);
+    marker[0]=(rd(0xff97)&8) ? 10 : 0x200;
+    marker[1]=222; marker[2]=mini_marker_tile|(mini_bank<<12);
 }
 
 static void draw_wide_hud(unsigned show) {
@@ -396,15 +472,16 @@ static void draw_wide_hud(unsigned show) {
     if (ammo >> 8) hud_char(5,14,19,(ammo >> 8));
     hud_char(6,20,19,((ammo >> 4) & 15));
     hud_char(7,26,19,(ammo & 15));
+    enum { counter_y=28 };
     /* World draws two copies of the live 8x8 tile and flips the right half. */
     for (unsigned half = 0; half < 2; ++half) {
         volatile uint16_t *obj = OAM + 4*(hud_oam + (half ? 17 : 8));
-        obj[0] = 5;
-        obj[1] = (204 + 8*half) | (half << 12);
+        obj[0] = counter_y;
+        obj[1] = (220 + 8*half) | (half << 12);
         obj[2] = icon | obj_banks[icon];
     }
-    hud_char(9,223,5,(count >> 4));
-    hud_char(10,229,5,(count & 15));
+    hud_char(9,205,counter_y,(count >> 4));
+    hud_char(10,211,counter_y,(count & 15));
     for (unsigned i = 0; i < tanks && i < 6; i++)
         hud_char(11+i,4+6*i,2,i < filled ? tank_full : tank_empty);
 }

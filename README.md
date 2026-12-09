@@ -6,7 +6,7 @@
 
 ## Build your copy from the World ROM
 
-1. Download [the Advance v1.0.1 patch](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.0.1/Metroid-II-Advance-v1.0.1.bps).
+1. Download [the Advance v1.1.0 patch](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.1.0/Metroid-II-Advance-v1.1.0.bps).
 2. Open [Rom Patcher JS](https://www.marcrobledo.com/RomPatcher.js/). For **ROM file**, choose your unmodified Game Boy copy of *Metroid II: Return of Samus (World)*. It should be 262,144 bytes and the displayed MD5 should be `9639948ad274fa15281f549e5f9c4d87`.
 3. For **Patch file**, choose the downloaded `.bps` and click **Apply patch**. Save the result as **Metroid II Advance.gba**. If the patcher uses a `.gb` extension, rename it to `.gba`.
 4. Open **Metroid II Advance.gba** in a Game Boy Advance emulator such as mGBA.
@@ -14,14 +14,25 @@
 For an offline build, put the patch and your World ROM in the same folder and run Floating IPS there:
 
 ```sh
-flips --apply Metroid-II-Advance-v1.0.1.bps "Metroid II - Return of Samus (World).gb" "Metroid II Advance.gba"
+flips --apply Metroid-II-Advance-v1.1.0.bps "Metroid II - Return of Samus (World).gb" "Metroid II Advance.gba"
 ```
 
-The v1.0.1 output is 2,023,916 bytes. Its SHA-256 is `56e1a5fff898972cacee45624afaea427aa033ca1c9e43aaf8c4ac016dc60808`. [Release notes](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.0.1)
+The v1.1.0 output is 2,029,774 bytes. Its SHA-256 is `6301181b1c2a36e348c96ddd55f9d2edbb0990f00e9cfdd70d05e5ed0bd09b55`. [Release notes](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.1.0)
+
+## Optional patches
+
+The base game uses the original jump and fall behavior and the original low-energy warning. To add either feature, use the v1.1.0 GBA you built above as the ROM input and select the corresponding IPS. To use both, apply the second IPS to the output of the first, in either order.
+
+| Add-on | What changes |
+| --- | --- |
+| [Ledge hang](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.1.0/Metroid-II-Advance-v1.1.0-Ledge-hang.ips) | Catch an edge, pull up, drop, or jump away. Available from the start. |
+| [Slower low-health beep](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.1.0/Metroid-II-Advance-v1.1.0-Slower-low-health-beep.ips) | Below 50 energy, the first warning sounds immediately. Each repeat comes after four times the original interval. Lower energy still gives a faster warning. |
+
+To rebuild these patches locally, run `make -C gba -j4 patches` with Floating IPS installed. Run `make -C gba -j4 check-patches` to verify both patch orders and playtest each combination.
 
 ## Inside the Advance version
 
-The screenshots and GIFs below were captured in mGBA. The passage labels and optional minimap are available in the current source build.
+The screenshots and GIFs below were captured in mGBA. The passage labels and minimap are included in v1.1.0.
 
 ### Scenery and save platforms
 
@@ -39,7 +50,7 @@ Each liquid shore has one bubble pattern. Some bubbles swell and pop at the surf
 | --- | --- |
 | ![A bubble swelling and bursting at the lava surface](verification/redux/ambient-previews/03-lava-surface.gif) | ![A submerged bubble rising to the shoreline and spreading into a ripple](verification/redux/ambient-previews/04-acid-bubbles.gif) |
 
-When Samus stands still on a save platform, she eases to the center and turns to face the screen. Press **Start** to save. A mint-colored ring rises from her boots as her energy and missiles refill. Reloading the file returns her to the middle of the pillar. The two pillar lights hold steady for a moment, then resume their slow pulse.
+When Samus stands still on a save platform, she eases to the center and turns to face the screen. A teal outline frames the save prompt. Press **Start** to save. A mint-colored ring rises from her boots as her energy and missiles refill. Reloading the file returns her to the middle of the pillar. The two pillar lights hold steady for a moment, then resume their slow pulse.
 
 ![Samus facing forward at the center of the Tower save platform](verification/redux/save-platform.png)
 
@@ -53,11 +64,11 @@ Press **Start** to open the room map. It draws the contours of the rooms Samus h
 
 ![Room map in sector six with the Tower save platform selected and tank totals above the legend](verification/redux/save-platform-map.png)
 
-Crossing into another sector adds a small arrow at the passage on both maps. Move the scan cursor to that screen to read its destination. Press **Select** on either map to toggle a 3×3 minimap below the Metroid counter during play. The bright center pip marks Samus and the surrounding pips show connected screens she has explored. The minimap starts off and its setting is stored with the file when you save.
+Crossing into another sector adds a small arrow at the passage on both maps. Move the scan cursor to that screen to read its destination. The gameplay minimap uses Zero Mission’s 3×3 grid above the Metroid counter. Explored corridors share the pause map’s copper fill and gold walls. Green openings mark surveyed doors, and a pale square blinks over Samus’s room.
 
 | Crossed passage on the room map | Minimap during play |
 | --- | --- |
-| ![The first cave passage selected with To Sector 7 below its details](verification/redux/passage-destination.png) | ![The minimap below the Metroid counter with Samus at its center](verification/redux/advance-minimap.png) |
+| ![The first cave passage selected with To Sector 7 below its details](verification/redux/passage-destination.png) | ![The minimap above the Metroid counter with Samus at its center](verification/redux/advance-minimap.png) |
 
 ### Suit Status
 
@@ -67,17 +78,34 @@ Press **B** from either map to see Samus’s suit, collected upgrades, current e
 
 ### Camera and HUD
 
-The landing stars and recessed cave walls move slowly behind the foreground as Samus walks. Along the lava shoreline, bright flecks drift across the darker liquid. Each room keeps its own colors through a door fade.
+The landing stars and recessed cave walls move slowly behind the foreground as Samus walks. Along the lava shoreline, bright flecks drift across the darker liquid. Each room keeps its own colors through a door fade. [Parallax artwork sources by room](verification/redux/parallax-sources.md)
 
 ![Surface and lava scenes showing foreground and background layers scrolling at different speeds](verification/redux/parallax-depths.gif)
 
-Scrolling rooms use the full 160-pixel screen height at the original pixel scale. At a floor or ceiling, the display camera shifts to keep the room in view. Energy, reserve tanks and missiles appear at upper left, with the remaining Metroids at upper right. A solid missile icon means missiles are selected. Save and pickup text still use the original temporary message row. Authored room boundaries clip the scenery. During scrolling doors, the camera follows the passage across both rooms at widescreen scale. The Queen encounter uses its original framing.
+Scrolling rooms use the full 160-pixel screen height at the original pixel scale. At a floor or ceiling, the display camera shifts to keep the room in view. Energy, reserve tanks and missiles appear at upper left, with the remaining count to the left of the Metroid symbol at upper right. A solid missile icon means missiles are selected. Save and pickup text still use the original temporary message row. Authored room boundaries clip the scenery. During scrolling doors, the camera follows the passage across both rooms at widescreen scale. The Queen encounter uses its original framing.
 
 | Widescreen HUD at the landing site | Camera following a door crossing |
 | --- | --- |
 | ![Samus beside the gunship with energy, missiles, and the Metroid count in the upper corners](verification/redux/wide-ship.png) | ![The widescreen camera tracking Samus between rooms](verification/redux/wide-doors.gif) |
 
 All six energy tanks raise Samus’s capacity, giving her up to 699 energy. Loading an older save that already records all six pickups restores the sixth tank and preserves her current energy.
+
+### Ledge grabs
+
+The optional ledge patch gives Samus a ledge grab from the start. Hold toward an exposed edge as a jump peaks or as she falls. Once her hand catches, you can release the D-pad.
+
+| From a hang | Action |
+| --- | --- |
+| **A** | Hop straight up. |
+| Hold **Away**, then press **A** | Spin jump away from the wall. |
+| **Toward + A**, tap **Up**, or tap **Toward** again | Pull up onto the ledge. |
+| Press **Down** or tap and release **Away** | Drop. |
+
+Try it at the starting ship. Walk out from under its right side, turn left, and make a short jump back toward the tip of the hull. Keep holding **Left** after releasing **A**, then press **Up** once Samus catches.
+
+On the opposite side, roll left under the hull, stand up, and jump back to the right. This approach shows the cannon arm in the foreground. Hold **R** while hanging to see the missile muzzle. [Beam and missile comparison](verification/redux/ledge-cannon-match.png)
+
+![Samus catching both edges of the ship, pulling up, then jumping away from each hang](verification/redux/ledge-grab.gif)
 
 ### Aiming and combat
 
@@ -141,6 +169,18 @@ From the 17-Metroid save, refill missiles, cross the roof and descend the east e
 
 From the 16-Metroid pillar, replenish energy before entering the newly drained passages. The Tower route collects Screw Attack and a fourth Energy Tank. After the last Alpha and four Omegas, take Ice Beam and missiles into the final nest. Freeze the eight larvae, defeat the Queen, and follow the hatchling back to the surface. Drop through the hatch on top of Samus’ ship to start the credits. The recorded ending shows **2:48**. [Ending route and verification](verification/finish-game/README.md) · [Area and upgrade checklist](verification/finish-game/area-checklist.md)
 
+## Credits and influences
+
+**The original game.** Nintendo’s Team Metroid created *Metroid II: Return of Samus*. Gunpei Yokoi produced it. Hiroji Kiyotake and Hiroyuki Kimura directed it and designed its graphics, Takahiro Harada led programming, and Ryohji Yoshitomi programmed its sound. Their team’s room layouts, enemy behavior, artwork and audio are the foundation of this fan-made GBA port. The original staff roll names the programmers, artists, designers and testers who made the game. [Original cartridge credits](https://github.com/metroidret/M2RoS/blob/031aea34cb1a6c6aae0f27b55dd2a6fe7c36b810/SRC/data/credits.asm)
+
+**Disassembly and color artwork.** alex-west and the metroidret/M2RoS contributors documented the World cartridge. Their assembly, symbols, and ROM notes made it possible to translate its gameplay and compare the two versions frame by frame. ShadowOne333 and the *Metroid 2 Redux* contributors supplied the color tiles and palettes used for Samus, enemies, scenery and endings. That work builds on Azurelore Korrigan’s *EJRT* colorization, the *EJRTQ* rewrite by Justin Olbrantz (Quantam), and MarioFan2468’s disassembly of EJRTQ. Redux also credits LOO-E, Moehr and Ryallasha N’vetay for work on its Game Boy features, and Liam Major and PJBoy for the Respin patch. [M2RoS](https://github.com/metroidret/M2RoS) · [Redux credits](https://github.com/ShadowOne333/Metroid2-Redux/blob/893d095a5f68c4b34277c8f5cdcad4c618567e14/README.md#credits) · [M2RoS MIT notice](LICENSES/M2RoS-MIT.txt) · [Redux GPLv3 terms](LICENSES/Metroid2-Redux-GPL-3.0.txt)
+
+**Samus, the HUD and the title.** *Super Metroid* supplied the proportions and arm overlap for the hanging sprites. *Metroid Fusion* informed the ledge poses and Suit Status screen. *Metroid: Zero Mission* supplied the Power Grip input reference and the three-by-three minimap layout. The strager/supermetroid disassembly and metroidret/mzm decompilation helped us read those poses and inputs in the original games. Nintendo’s *Super Mario Advance* inspired the small “Advance” lettering beside the II. [Ledge pose and control studies](verification/redux/ledge.md) · [Super Metroid disassembly](https://github.com/strager/supermetroid) · [Zero Mission decompilation](https://github.com/metroidret/mzm) · [Fusion manual](https://www.nintendo.com/eu/media/downloads/games_8/emanuals/game_boy_advance_8/Manual_GameBoyAdvance_MetroidFusion_EN_DE_FR_ES_IT.pdf#page=9) · [Super Mario Advance title](https://www.nintendo.co.jp/n08/amaj/smario01/index.html)
+
+**Mapping and route research.** Moehr’s *Map Patch*, LOO-E’s *Metroid II Map Hack*, and Unkn0wnSignal’s port of the latter to Redux are earlier efforts to bring an in-game map to SR388. Advance draws its own maps from World collision data and the doors each save file has crossed. Omega Metroid and Metroid Recon helped identify routes for the cartridge replay checks. [Moehr’s Map Patch](https://forum.metroidconstruction.com/index.php/topic,5569.0.html) · [LOO-E’s Map Hack](https://metroidconstruction.com/hack.php?id=844) · [Redux map port](https://github.com/Unkn0wnSignal/Metroid2-Redux-Map/tree/f7bec87/MapHack-Port) · [Omega Metroid](https://omegametroid.com/metroid-ii-return-of-samus-walkthrough/the-complex-gamma-metroids/) · [Metroid Recon](https://metroid.retropixel.net/games/metroid2/walkthrough/4.php)
+
+**Building, testing and patching.** RGBDS assembles the Game Boy reference. LLVM’s Clang and LLD build the GBA executable. The mGBA team’s emulator runs both versions for verification and produced the screenshots in this README. The gbdev community’s Pan Docs helped interpret Game Boy display timing. Floating IPS produces the release patches, and Marc Robledo’s Rom Patcher JS applies them in a browser. [RGBDS](https://rgbds.gbdev.io/) · [LLVM](https://llvm.org/) · [mGBA](https://mgba.io/) · [Pan Docs](https://gbdev.io/pandocs/) · [Floating IPS](https://github.com/Alcaro/Flips) · [Rom Patcher JS](https://www.marcrobledo.com/RomPatcher.js/)
+
 ## Git checkout
 
 The repository tracks the port source, verification routes, reference screenshots, and release checksums. To recreate the local reference directories from a fresh clone, run these commands from the repository root.
@@ -172,11 +212,11 @@ The build uses GNU Make 4.3 or later, RGBDS 1.0.4, Python 3.11 or later for the 
 | Path | Purpose |
 | --- | --- |
 | [gba/src/](gba/src/) | Native frame driver, display, input, sound and cartridge save code. The [build tools](gba/tools/) translate M2RoS gameplay routines and extract the indexed cartridge data. |
-| [references/M2RoS/](references/M2RoS/readme.md) | Disassembly of the original Game Boy game. Use it to trace behavior and interpret the ROM data. |
-| [references/Metroid2-Redux/](references/Metroid2-Redux/README.md) | Upstream artwork and palettes used by the Advance version. |
+| [references/M2RoS/](https://github.com/metroidret/M2RoS/blob/031aea34cb1a6c6aae0f27b55dd2a6fe7c36b810/readme.md) | Disassembly of the original Game Boy game. Use it to trace behavior and interpret the ROM data. |
+| [references/Metroid2-Redux/](https://github.com/ShadowOne333/Metroid2-Redux/blob/893d095a5f68c4b34277c8f5cdcad4c618567e14/README.md) | Upstream artwork and palettes used by the Advance version. |
 | `roms/` | Local cartridge image used for comparison and asset extraction. |
 
-For the first room, start with the [M2RoS ROM tour](references/M2RoS/docs/ROM%20Tour.md) to locate the relevant banks. The [assembly entry point](references/M2RoS/SRC/game.asm) shows how the code, memory definitions, and map banks fit together.
+For the first room, start with the [M2RoS ROM tour](https://github.com/metroidret/M2RoS/blob/031aea34cb1a6c6aae0f27b55dd2a6fe7c36b810/docs/ROM%20Tour.md) to locate the relevant banks. The [assembly entry point](https://github.com/metroidret/M2RoS/blob/031aea34cb1a6c6aae0f27b55dd2a6fe7c36b810/SRC/game.asm) shows how the code, memory definitions, and map banks fit together.
 
 ## Reference inputs
 

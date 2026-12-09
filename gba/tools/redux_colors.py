@@ -7,7 +7,7 @@ import struct
 import subprocess
 import sys
 import tempfile
-from diagonal_art import diagonal_frames
+from diagonal_art import diagonal_frames, ledge_frames
 from redux_art import advance_title_tiles, credits_art, pose_art, terrain_tiles, tiles as split_tiles
 
 redux, world, output = map(Path, sys.argv[1:4])
@@ -26,9 +26,10 @@ def tile_ids(path):
             for v in values(line.partition(";")[0])]
 
 
-def array(name, data, kind="uint8_t"):
+def array(name, data, kind="uint8_t", section=None):
+    attr = f' __attribute__((section("{section}")))' if section else ""
     rows = [", ".join(map(str, data[i:i+16])) for i in range(0, len(data), 16)]
-    return f"static const {kind} {name}[] = {{\n" + ",\n".join(rows) + "\n};\n"
+    return f"static const {kind} {name}[]{attr} = {{\n" + ",\n".join(rows) + "\n};\n"
 
 
 def assignments(tiles, colors):
@@ -184,6 +185,7 @@ for name in ["samus/samusPowerSuit", "samus/samusVariaSuit", "commonItems","samu
         base = pose_art(world / "SRC", redux, original, colored, ids)
         frames, muzzles = diagonal_frames(world / "SRC", base)
         aim_parts.append(array("aim_"+short, [row for frame in frames for row in frame], "uint32_t"))
+        aim_parts.append(array("ledge_"+short, ledge_frames(world / "SRC", base, 0 if short == "samusPowerSuit" else 1), "uint32_t", ".ledge_art"))
         if short == "samusPowerSuit":
             aim_parts.append(array("aim_muzzles", muzzles, "int8_t"))
         rows = [0]*(0x7b*8)

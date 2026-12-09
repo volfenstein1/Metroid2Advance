@@ -181,6 +181,16 @@ def widen_gameplay(decoded, symbols):
            "wr(0xd817,wide_saved_tanks(rd(0xd0a3)));")
     before("createNewSave", 0, "xor8(A);", "map_load(0);")
     before("loadSaveFile", 6, "A = 10;", "map_load(1);")
+    before("samus_handlePose.endIf", 0, "A = rd(53262);",
+           "if (wide_update_ledge()) return pop();")
+    # Re-arm after recovery even if the next hit returns to the same energy.
+    before("miscIngameTasks.else_I", 0, "A = rd(53222);",
+           "if (wide_slow_beep_enabled) wr(0xd0a1, 0xff);")
+    before("handleChannelSoundEffect_wave.soundEffect0", 9,
+           f"HL = {symbols['songSoundEffectPlaybackFunctionPointers_wave'][1]};",
+           "if (wide_slow_beep_enabled && wide_wait_between_beeps()) return pop();")
+    before("samusShoot", 0, "A = rd(65409);",
+           "if (wide_ledge_frame() >= 0) return pop();")
     before("poseFunc_standing.endIf_A", 0, "xor8(A);", "wide_settle_on_pillar();")
     before("drawSamus_standing", 0, "D = 0;",
            f"if (wide_pillar_front()) return {symbols['drawSamus_faceScreen.endIf'][1]};")
@@ -205,7 +215,7 @@ def widen_gameplay(decoded, symbols):
         assert decoded[bank, pc+offset] == (1, "wr(HL, A);")
         decoded[bank, pc+offset] = (1, "")
     before("drawSamus_common.endIf", 3, "push(19989); return 19298;",
-           "if (emit_aim_pose()) return 19989;")
+           "if (emit_wide_pose()) return 19989;")
     # Spin normally has no shot direction. L raises the gun in midair.
     before("samusShoot.spazerLoop", 17, "and8(A);", "if (!A && aim_enabled()) A = 3;")
     for name in ("samusShoot.endIf_C", "samusShoot.endIf_F"):
@@ -515,7 +525,7 @@ def generate(ref, out, wide=False):
             ordinary = f"unsigned timed_{name}(unsigned);\n" + ordinary
         files.append((bank, ordinary + annotated))
     for bank in BANKS:
-        if wide and bank > 3:
+        if wide and bank > 4:
             continue
         header = '#include "wide_gameplay.h"\n' if wide else '#include "logic.h"\n'
         (out / f"bank{bank}.c").write_text(header +

@@ -1,0 +1,73 @@
+Samus general reference sprites
+
+Base sheets use 64×64 transparent cells and eight columns. The origin is (32,32) in each cell.
+Entries are in row-major order. Slot 08/09 uses the beam muzzle.
+
+Row 1, column 1: 00 — Facing screen (sprite_samusFaceScreen)
+Row 1, column 2: 01 — Standing (right) (sprite_samusStandRight)
+Row 1, column 3: 02 — Standing (right aiming up) (sprite_samusStandRightAimUp)
+Row 1, column 4: 03 — Running (right frame 1) Jump-start (right) (sprite_samusRunRight_frame1)
+Row 1, column 5: 04 — Running (right frame 2) (sprite_samusRunRight_frame2)
+Row 1, column 6: 05 — Running (right frame 3) (sprite_samusRunRight_frame3)
+Row 1, column 7: 06 — Running (right firing forwards frame 1) (sprite_samusRunRightShooting_frame1)
+Row 1, column 8: 07 — Running (right firing forwards frame 2) (sprite_samusRunRightShooting_frame2)
+Row 2, column 1: 08 — Running (right firing forwards frame 3) (sprite_samusRunRightShooting_frame3)
+Row 2, column 2: 09 — Jumping (facing right) (sprite_samusJumpRight)
+Row 2, column 3: 0A — Jumping (facing right aiming up) (sprite_samusJumpRightAimUp)
+Row 2, column 4: 0B — Crouching (facing right) (sprite_samusCrouchRight)
+Row 2, column 5: 0C — Jumping (facing right aiming down) (sprite_samusJumpRightAimDown)
+Row 2, column 6: 0E — Standing (left) (sprite_samusStandLeft)
+Row 2, column 7: 0F — Standing (left aiming up) (sprite_samusStandLeftAimUp)
+Row 2, column 8: 10 — Running (left frame 1) Jump-start (left) (sprite_samusRunLeft_frame1)
+Row 3, column 1: 11 — Running (left frame 2) (sprite_samusRunLeft_frame2)
+Row 3, column 2: 12 — Running (left frame 3) (sprite_samusRunLeft_frame3)
+Row 3, column 3: 13 — Running (left firing forwards frame 1) (sprite_samusRunLeftShooting_frame1)
+Row 3, column 4: 14 — Running (left firing forwards frame 2) (sprite_samusRunLeftShooting_frame2)
+Row 3, column 5: 15 — Running (left firing forwards frame 3) (sprite_samusRunLeftShooting_frame3)
+Row 3, column 6: 16 — Jumping (facing left) (sprite_samusJumpLeft)
+Row 3, column 7: 17 — Jumping (facing left aiming up) (sprite_samusJumpLeftAimUp)
+Row 3, column 8: 18 — Crouching (facing left) (sprite_samusCrouchLeft)
+Row 4, column 1: 19 — Jumping (facing left aiming down) (sprite_samusJumpLeftAimDown)
+Row 4, column 2: 1A — Spin jump (right frame 1) (sprite_samusJumpRight_frame1)
+Row 4, column 3: 1B — Spin jump (right frame 2) (sprite_samusJumpRight_frame2)
+Row 4, column 4: 1C — Spin jump (right frame 3) (sprite_samusJumpRight_frame3)
+Row 4, column 5: 1D — Spin jump (right frame 4) (sprite_samusJumpRight_frame4)
+Row 4, column 6: 1E — Morph (left frame 1) (sprite_samusMorphLeft_frame1)
+Row 4, column 7: 1F — Morph (left frame 2) (sprite_samusMorphLeft_frame2)
+Row 4, column 8: 20 — Morph (left frame 3) (sprite_samusMorphLeft_frame3)
+Row 5, column 1: 21 — Morph (left frame 4) (sprite_samusMorphLeft_frame4)
+Row 5, column 2: 22 — Spin jump (left frame 1) (sprite_samusJumpLeft_frame1)
+Row 5, column 3: 23 — Spin jump (left frame 2) (sprite_samusJumpLeft_frame2)
+Row 5, column 4: 24 — Spin jump (left frame 3) (sprite_samusJumpLeft_frame3)
+Row 5, column 5: 25 — Spin jump (left frame 4) (sprite_samusJumpLeft_frame4)
+Row 5, column 6: 26 — Morph (right frame 1) (sprite_samusMorphRight_frame1)
+Row 5, column 7: 27 — Morph (right frame 2) (sprite_samusMorphRight_frame2)
+Row 5, column 8: 28 — Morph (right frame 3) (sprite_samusMorphRight_frame3)
+Row 6, column 1: 29 — Morph (right frame 4) (sprite_samusMorphRight_frame4)
+Row 6, column 2: 2B — Running (right aiming up frame 1) (sprite_samusRunRightAimUp_frame1)
+Row 6, column 3: 2C — Running (right aiming up frame 2) (sprite_samusRunRightAimUp_frame2)
+Row 6, column 4: 2D — Running (right aiming up frame 3) (sprite_samusRunRightAimUp_frame3)
+Row 6, column 5: 2E — Running (left aiming up frame 1) (sprite_samusRunLeftAimUp_frame1)
+Row 6, column 6: 2F — Running (left aiming up frame 2) (sprite_samusRunLeftAimUp_frame2)
+Row 6, column 7: 30 — Running (left aiming up frame 3) (sprite_samusRunLeftAimUp_frame3)
+Row 6, column 8: 37 — Spider (left frame 1) (sprite_samusSpiderLeft_frame1)
+Row 7, column 1: 38 — Spider (left frame 2) (sprite_samusSpiderLeft_frame2)
+Row 7, column 2: 39 — Spider (left frame 3) (sprite_samusSpiderLeft_frame3)
+Row 7, column 3: 3A — Spider (left frame 4) (sprite_samusSpiderLeft_frame4)
+Row 7, column 4: 3B — Spider (right frame 1) (sprite_samusSpiderRight_frame1)
+Row 7, column 5: 3C — Spider (right frame 2) (sprite_samusSpiderRight_frame2)
+Row 7, column 6: 3D — Spider (right frame 3) (sprite_samusSpiderRight_frame3)
+Row 7, column 7: 3E — Spider (right frame 4) (sprite_samusSpiderRight_frame4)
+
+Diagonal sheets use 64×64 transparent cells and six columns.
+Columns: standing, run 1, run 2, run 3, airborne, crouching.
+Rows: beam up-right, beam up-left, beam down-right, beam down-left,
+missile up-right, missile up-left, missile down-right, missile down-left.
+
+Colors were sampled from the current Advance build at the starting ship.
+Spin, Morph and Spider entries show the default tile graphics loaded for the Power/Varia suit.
+
+The ledge-spritesheet.png beam sheet and ledge-missile-spritesheet.png missile sheet use 32×64 transparent cells and sixteen columns, numbered 00–15.
+Rows are Power right, Power left, Varia right, Varia left. Cell origin is (16,32).
+00 shows the catch and stays on screen for the entire hang.
+01–15 show the pull-up. Update 16 returns to the normal standing animation.

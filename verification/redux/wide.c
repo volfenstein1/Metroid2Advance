@@ -14,22 +14,45 @@ static unsigned displayed_hash(unsigned x,unsigned y,unsigned w,unsigned h) {
     unsigned hash=2166136261u;
     for (unsigned row=y;row<y+h;row++)
         for (unsigned col=x;col<x+w;col++)
-            hash=(hash^(port.pixels[256*row+col]&M_COLOR_WHITE))*16777619u;
+            if (!(x==0 && y==28 && row<36 && col>=210))
+                hash=(hash^(port.pixels[256*row+col]&M_COLOR_WHITE))*16777619u;
     return hash;
 }
 
 void check_title_departure(void) {
     unsigned logo=displayed_hash(80,34,112,48);
-    for (unsigned i=0;i<16;i++) {
+    unsigned blackout=0, visible=0, hull=0, floor=0;
+    for (unsigned i=0;i<40;i++) {
         step(&port,i==0 ? 8 : 0);
-        if (!(get(&port,0xff40,1)&128)) {
+        if (!blackout && !(get(&port,0xff40,1)&128)) {
             if (i<3) fail("Missing file setup before the title blackout");
-            return;
+            blackout=1;
         }
-        if (displayed_hash(80,34,112,48)!=logo)
-            fail("Title changed before the file-loading blackout");
+        if (!blackout) {
+            if (displayed_hash(80,34,112,48)!=logo)
+                fail("Title changed before the file-loading blackout");
+            continue;
+        }
+        unsigned lit=0;
+        for (unsigned y=0;y<160 && !lit;y++)
+            for (unsigned x=0;x<240;x++)
+                lit |= port.pixels[256*y+x] & M_COLOR_WHITE;
+        if (!lit) {
+            if (visible) fail("Landing scene went black after the reveal");
+            continue;
+        }
+        /* These terrain strips stay still while Samus materializes. Check
+           the very first visible frame against the settled landing site. */
+        unsigned upper=displayed_hash(0,60,144,30), lower=displayed_hash(0,120,64,39);
+        if (!visible) {
+            hull=upper;
+            floor=lower;
+        } else if (upper!=hull || lower!=floor) {
+            fail("Incomplete ship or terrain appeared during file loading");
+        }
+        if (++visible==8 && get(&port,0xff9b,1)==4) return;
     }
-    fail("Title failed to give way to the loading screen");
+    fail("Title failed to give way to a visible landing site");
 }
 
 static unsigned icon_frames, hurt_visible, hurt_blink;
@@ -74,6 +97,16 @@ void remember_title_stars(void) {
     }
 }
 
+static void expect_counter_position(void) {
+    const unsigned slots[]={89,90,88,97}, xs[]={205,211,220,228|0x1000};
+    for (unsigned i=0;i<4;i++) {
+        unsigned addr=0x07000000+8*slots[i];
+        if (port.core->busRead16(port.core,addr)!=28 ||
+            port.core->busRead16(port.core,addr+2)!=xs[i])
+            fail("Incorrect HUD count or Metroid icon position");
+    }
+}
+
 static void check_door_fade(void) {
     static uint16_t normal[2][4];
     static unsigned seen, phases[2][2], previous_palette;
@@ -102,7 +135,8 @@ static void check_door_fade(void) {
     if (frame==1000 || frame==2720) {
         for (unsigned y=27; y<160; y++)
             for (unsigned x=0; x<240; x++)
-                if (port.pixels[256*y+x] & M_COLOR_WHITE)
+                if (!(y>=28 && y<36 && ((x>=205 && x<219) || (x>=220 && x<236))) &&
+                    (port.pixels[256*y+x] & M_COLOR_WHITE))
                     fail("Room artwork leaked through the door blackout");
     }
     if (frame==1156) {
@@ -121,12 +155,12 @@ void check_wide_frame(void) {
     check_suit_hit();
     check_door_fade();
     unsigned icon = 0x07000000+8*(80+8), mirror = 0x07000000+8*(80+17);
-    if (get(&port, 0xff9b, 1) == 4 && !get(&port, 0xd00e, 1) &&
-        port.core->busRead16(port.core, icon) == 5) {
+    if (get(&port, 0xff9b, 1) == 4) {
+        expect_counter_position();
         unsigned tile = port.core->busRead16(port.core, icon+4) & 1023;
         if ((tile != 0x9a && tile != 0x9b) ||
-            port.core->busRead16(port.core, icon+2) != 204 ||
-            port.core->busRead16(port.core, mirror+2) != (212 | 0x1000) ||
+            port.core->busRead16(port.core, icon+2) != 220 ||
+            port.core->busRead16(port.core, mirror+2) != (228 | 0x1000) ||
             port.core->busRead16(port.core, mirror+4) != port.core->busRead16(port.core, icon+4))
             fail("Floating HUD Metroid differs from the original mirrored tile pair");
         icon_frames |= 1u << (tile-0x9a);
@@ -373,28 +407,58 @@ static void check_page_flip(unsigned key,unsigned x,unsigned y,unsigned w,unsign
     }
 }
 
-/* Read the pixel in the middle of each HUD cell from the live OBJ tiles. */
+static unsigned minimap_ink(unsigned x,unsigned y) {
+    unsigned tile=440+4*(y/8)+x/8;
+    unsigned packed=port.core->busRead8(port.core,0x06010000+32*tile+4*(y%8)+(x%8)/2);
+    return (packed>>(4*(x&1)))&15;
+}
+
 static void expect_minimap(unsigned visited) {
-    unsigned obj=0x07000000+8*104;
-    if (!visited) {
-        if (!(port.core->busRead16(port.core,obj)&512)) fail("Minimap should be off");
-        return;
+    unsigned marker=0x07000000+8*104, map=marker+8;
+    expect_counter_position();
+    if (port.core->busRead16(port.core,map)!=2 ||
+        port.core->busRead16(port.core,map+2)!=(214|(2u<<14)) ||
+        port.core->busRead16(port.core,map+4)!=(440|(4u<<12)))
+        fail("Incorrect minimap placement");
+    for (unsigned y=0;y<32;y++) for (unsigned x=0;x<32;x++) {
+        if ((x>=24 || y>=24) && minimap_ink(x,y)) fail("Minimap exceeds 24x24");
+        if (x>=24 || y>=24) continue;
+        unsigned cell=x/8+3*(y/8);
+        if (!(visited&(1u<<cell))) {
+            unsigned rim=x%8==0 || x%8==7 || y%8==0 || y%8==7;
+            if (minimap_ink(x,y)!=(rim ? 9 : 8)) fail("Incorrect unexplored minimap tile");
+        } else if (x%8==4 && y%8==4 && minimap_ink(x,y)!=10)
+            fail("Incorrect surveyed room fill");
     }
-    if (port.core->busRead16(port.core,obj)!=15) fail("Minimap failed to appear");
-    for (unsigned i=0;i<9;i++) {
-        unsigned x=2+5*(i%3), y=2+5*(i/3);
-        unsigned tile=440+2*(y/8)+x/8;
-        unsigned packed=port.core->busRead8(port.core,0x06010000+32*tile+4*(y%8)+(x%8)/2);
-        unsigned ink=(packed>>(4*(x&1)))&15;
-        if (ink!=((visited&(1u<<i)) ? (i==4 ? 9 : 12) : 0))
-            fail("Incorrect explored cells or player pip on minimap");
-    }
+    if (minimap_ink(15,11)!=((visited&(1<<5)) ? 10 : 11) ||
+        minimap_ink(16,11)!=((visited&(1<<5)) ? 10 : 9))
+        fail("Incorrect seam between surveyed rooms");
+    if ((visited&(1<<5)) && (minimap_ink(23,11)!=12 || minimap_ink(23,9)!=11))
+        fail("Missing surveyed door at east edge of minimap");
+    if (port.core->busRead16(port.core,marker+2)!=222 ||
+        port.core->busRead16(port.core,marker+4)!=(456|(4u<<12)))
+        fail("Incorrect locator placement");
+    for (unsigned y=0;y<8;y++)
+        if (port.core->busRead32(port.core,0x06010000+456*32+4*y)!=0xddddddddu)
+            fail("Locator must fill the entire room tile");
 }
 
 static void check_map_controls(void) {
     boot_to_ship(&port);
-    hold_keys(0, 25);
-    expect_minimap(0);
+    unsigned last=0, switches=0, since=0;
+    for (unsigned i=0;i<25;i++) {
+        hold_keys(0,1);
+        unsigned y=port.core->busRead16(port.core,0x07000000+8*104);
+        if (y!=10 && y!=0x200) fail("Incorrect minimap locator position");
+        if (i && y!=last) {
+            if (switches && i-since!=8) fail("Incorrect locator blink period");
+            switches++;
+            since=i;
+        }
+        last=y;
+    }
+    if (switches<2) fail("Minimap locator did not blink");
+    expect_minimap(1<<4);
     color_t sky[48][60];
     for (unsigned y=0; y<48; y++)
         for (unsigned x=0; x<60; x++)
@@ -404,6 +468,12 @@ static void check_map_controls(void) {
     check_page_flip(8,0,28,240,132);
     if (get(&port, 0xff9b, 1) != 8 || port.core->busRead16(port.core, 0x04000000) != 256)
         fail("Start did not open the map at the ship");
+    const unsigned survey_inks[]={11,3,4,5,6,7};
+    for (unsigned i=0;i<6;i++) {
+        unsigned hud=port.core->busRead16(port.core,0x05000200+2*(4*16+8+i));
+        if (hud!=port.core->busRead16(port.core,0x050001e0+2*survey_inks[i]))
+            fail("Minimap ink differs from its pause map swatch");
+    }
     /* Match the surveyed screen to World blocks and the live tile definitions.
        Check every pixel outside it for leaks from terrain or spawn markers. */
     unsigned bank=get(&port,0xd058,1);
@@ -462,12 +532,12 @@ static void check_map_controls(void) {
         fail("Start did not resume gameplay");
     for (unsigned y=0; y<48; y++)
         for (unsigned x=0; x<60; x++)
-            if (sky[y][x]!=port.pixels[256*(22+y)+178+x])
+            if (!(y<14 && x>=32) && sky[y][x]!=port.pixels[256*(22+y)+178+x])
                 fail("Landing sky changed across map open and resume");
 
     hold_keys(8,3); hold_keys(0,6);
     if (map_ink(132,135)==6) fail("Destination label before crossing");
-    hold_keys(4,16); hold_keys(0,5); /* Held Select toggles only once. */
+    hold_keys(4,16); hold_keys(0,5); /* Select leaves the minimap visible. */
     hold_keys(8,3); hold_keys(0,6);
     expect_minimap(1<<4);
     step(&port, 64);
@@ -505,6 +575,7 @@ static void check_map_controls(void) {
     port.core->busWrite8(port.core,0x0e00002b,0x48); /* in-game minutes */
     port.core->busWrite8(port.core,0x0e00002c,0x12); /* in-game hours */
     port.core->busWrite8(port.core,0x0e00112c,2); /* two missile rooms share this pickup */
+    port.core->busWrite8(port.core, battery+3, port.core->busRead8(port.core,battery+3) & 0x7f);
     boot_to_game(&port, false);
     hold_keys(0,8); expect_minimap(1<<4);
     port.core->busWrite8(port.core, port.base+0xc900+0x67-64, 2);
@@ -527,7 +598,7 @@ static void check_map_controls(void) {
     if (map_ink(60, 33) != 9) fail("Missing defeated Metroid marker");
     hold_keys(4,3); hold_keys(0,6);
     hold_keys(8,3); hold_keys(0,6);
-    expect_minimap(0);
+    expect_minimap(1<<4);
     puts("Map controls, three marker types and survey persistence passed. R restored the equipped beam.");
 }
 
@@ -660,6 +731,7 @@ static void check_scrolling_door(unsigned vertical) {
     unsigned seen=0, both_edges=0, visible_bottom=0;
     for (unsigned i=0;i<75;i++) {
         both(vertical ? 0 : 16);
+        expect_counter_position();
         equal_field(0xd00e,1);
         equal_field(0xffca,2);
         equal_field(0xffc8,2);
@@ -670,7 +742,7 @@ static void check_scrolling_door(unsigned vertical) {
         if (port.core->busRead16(port.core,0x04000008)!=0x1f03)
             fail("Scrolling door dropped the wide foreground");
         unsigned left=0,right=0;
-        for (unsigned y=30;y<135;y++) for (unsigned x=0;x<32;x++) {
+        for (unsigned y=36;y<135;y++) for (unsigned x=0;x<32;x++) {
             left+=!!(port.pixels[256*y+x]&M_COLOR_WHITE);
             right+=!!(port.pixels[256*y+208+x]&M_COLOR_WHITE);
         }
@@ -893,6 +965,18 @@ static int pillar_front_visible(void) {
     return 0;
 }
 
+static void check_save_border(void) {
+    color_t rim=mColorFrom555(0x5be7);
+    for (unsigned x=41;x<=198;x++)
+        if ((port.pixels[256*141+x]&M_COLOR_WHITE)!=rim ||
+            (port.pixels[256*154+x]&M_COLOR_WHITE)!=rim)
+            fail("Missing horizontal save dialog outline");
+    for (unsigned y=142;y<154;y++)
+        if ((port.pixels[256*y+41]&M_COLOR_WHITE)!=rim ||
+            (port.pixels[256*y+198]&M_COLOR_WHITE)!=rim)
+            fail("Missing vertical save dialog outline");
+}
+
 /* The Tower pillar checkpoint, with six tanks, seven energy and no missiles. */
 static void check_platform_recharge(const char *rom) {
     unsigned char battery[32768];
@@ -909,6 +993,7 @@ static void check_platform_recharge(const char *rom) {
     hold_keys(0,25);
     if (!get(&port,0xd07d,1) || get(&port,0xd051,2)!=7 || get(&port,0xd053,2)!=0)
         fail("Tower pillar did not wait for Start");
+    check_save_border();
 
     if (get(&port,0xffc2,2)!=0xa80 || !pillar_front_visible())
         fail("Off-center legacy load did not settle on the pillar");
@@ -932,6 +1017,7 @@ static void check_platform_recharge(const char *rom) {
     unsigned phases=0, visible=0, first_y=0, last_y=0;
     for (unsigned i=0;i<50;i++) {
         step(&port,0);
+        check_save_border();
         if (!pillar_front_visible()) fail("Pillar save lost front pose");
         if (displayed_hash(0,32,110,106)!=wall)
             fail("Stationary room scenery changed when saving");
@@ -968,6 +1054,8 @@ static void check_platform_recharge(const char *rom) {
     /* The Tower pillar cap is at metatile (8,8) in World E:AA.
        Move off it so Start opens the map through the normal controls. */
     hold_keys(16,60); hold_keys(0,5);
+    if (get(&port,0xff4a,1)!=136 || !(port.core->busRead16(port.core,0x07000000+8*106)&512))
+        fail("Save dialog outline stayed visible off the pillar");
     hold_keys(8,3); hold_keys(0,7);
     if (get(&port,0xff9b,1)!=8 || map_ink(65,79)!=6 || map_ink(68,82)!=6)
         fail("Missing Tower save platform at its local map position");

@@ -372,7 +372,7 @@ static void mask_sprites(unsigned height, unsigned overflow, unsigned mixed, uns
         unsigned x = obj[1], y = obj[0];
         promoted[i] = 0;
 #ifdef WIDE_HUD
-        if (aim_sprite(obj)) continue;
+        if (wide_custom_sprite(obj)) continue;
         if (displayed_scenery && (obj[3]&0x80)) {
             promoted[i]=1;
             continue;
@@ -397,7 +397,7 @@ static void mask_sprites(unsigned height, unsigned overflow, unsigned mixed, uns
     for (unsigned i = 0; i < 40; i++) {
         const uint8_t *obj = oam + 4*i;
 #ifdef WIDE_HUD
-        if (aim_sprite(obj)) continue;
+        if (wide_custom_sprite(obj)) continue;
 #endif
         int top = (int)obj[0] - 16;
 #ifdef WIDE_HUD
@@ -535,8 +535,8 @@ static void update_sprites(void) {
         }
         volatile uint16_t *entry = OAM + 4*i;
 #ifdef WIDE_HUD
-        if (aim_sprite(obj)) {
-            if (lcd & 2) show_aim_sprite(entry, obj, obj_banks[obj[2]], view_y_offset);
+        if (wide_custom_sprite(obj)) {
+            if (lcd & 2) show_wide_sprite(entry, obj, obj_banks[obj[2]], view_y_offset);
             else entry[0] = 0x200;
             continue;
         }
@@ -860,13 +860,26 @@ void write_window_y(uint8_t wy) {
     REG16(0x44) = ((VIEW_Y + (wy < 144 ? wy : 144)) << 8) | (VIEW_Y+144);
 }
 
+#ifdef WIDE_HUD
+/* A file load restores LCDC before the wide room maps and HUD are ready.
+   Hold the black backdrop (0x4000) until a normal frame stages DISPCNT. */
+static unsigned first_room_display __attribute__((section(".ewram")));
+#endif
+
 /* Credits fade to white. The Game Over transfer uses the black backdrop. */
 void blank_lcd_load(void) {
+#ifdef WIDE_HUD
+    if (title_loaded && rd(0xff9b) == 3) first_room_display = 0x4000;
+#endif
     REG32(0xb8) = REG32(0xc4) = REG32(0xd0) = REG32(0xdc) = 0;
     REG16(0) = (rd(0xff9b) == 0x12 || (warm_boot && rd(0xff9b) == 7)) ? 0x80 : 0x4000;
 }
 
+#ifdef WIDE_HUD
+static void present_room_frame(unsigned after_vblank) {
+#else
 void present_lcd(void) {
+#endif
     REG32(0xb8) = REG32(0xc4) = REG32(0xd0) = REG32(0xdc) = 0;
 #ifdef WIDE_HUD
     unsigned varia=rd(0xd045)&64;
@@ -962,11 +975,22 @@ void present_lcd(void) {
     write_window_y(wy);
     REG16(0x40) = ((VIEW_X + (wx > 7 ? wx-7 : 0)) << 8) | (VIEW_X+160);
     unsigned window = (lcd & 0x20) && wx < 167 && wy < 144 ? 0x2000 : 0;
-    REG16(0) = (lcd & 0x80) ? 0x5f40 | window : rd(0xff9b) == 0x12 ? 0x80 : 0x4000;
+    unsigned display = (lcd & 0x80) ? 0x5f40 | window : rd(0xff9b) == 0x12 ? 0x80 : 0x4000;
+#ifdef WIDE_HUD
+    if (first_room_display) {
+        if (after_vblank && mode == 4 && (lcd & 128)) first_room_display = display;
+        display = 0x4000;
+    }
+#endif
+    REG16(0) = display;
 #ifdef WIDE_HUD
     unsigned playing = hud_playing();
-    draw_wide_hud(playing && (lcd & 128));
+    /* World raises the same window for pickups. Identify the SAVE lettering
+       in its second row so the outline follows both halves of a pillar save. */
+    show_save_border((mode == 4 || mode == 9) && wy == 128 && wx == 7 &&
+                     (lcd & 0xe0) == 0xe0 && !rd(0xd00e) && world_word(0x9c21) == 0xc0d2);
     draw_minimap(playing && (lcd & 128));
+    draw_wide_hud(playing && (lcd & 128));
     draw_recharge(playing && (lcd & 128));
     if (style == NONE) REG16(0x48) = 0x151a;
     if (playing) {
@@ -982,6 +1006,12 @@ void present_lcd(void) {
 #endif
     begin_raster();
 }
+
+#ifdef WIDE_HUD
+void present_lcd(void) {
+    present_room_frame(0);
+}
+#endif
 
 volatile unsigned scene_frames, fault_address, fault_bank;
 unsigned missing(unsigned pc) {
@@ -1009,6 +1039,10 @@ void game_main(void) {
         while (REG16(6) >= 160) {}
         while (REG16(6) < 160) {}
 #ifdef WIDE_HUD
+        if (first_room_display & 0x0100) {
+            REG16(0) = first_room_display;
+            first_room_display = 0;
+        }
         prepare_scenery(0);
         scenery_vblank();
 #endif
@@ -1016,10 +1050,11 @@ void game_main(void) {
         /* During credits loading, present the LCD state reached by this
            transfer. The last chunk restores the display before the next IRQ. */
         unsigned loading_screen = lcd_load_active && loads_full_screen(rd(0xff9b));
-        if (!loading_screen) present_lcd();
 #ifdef WIDE_HUD
+        if (!loading_screen) present_room_frame(1);
         scene_step(~REG16(0x130) & 0x3ff);
 #else
+        if (!loading_screen) present_lcd();
         scene_step(~REG16(0x130) & 255);
 #endif
         if (loading_screen && lcd_load_active) present_lcd();

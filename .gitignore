@@ -1,12 +1,16 @@
 # Independent upstream checkouts and local cartridge images
 /references/M2RoS/
 /references/Metroid2-Redux/
+/references/mzm/
+/references/supermetroid/
 /roms/
 *.gb
 *.gbc
 
 # Native port build products
 /gba/build/
+/releases/playtest/*.bps
+/releases/playtest/*.ips
 *.gba
 *.elf
 *.o
