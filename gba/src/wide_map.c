@@ -322,6 +322,53 @@ static const uint8_t *screen_blocks(unsigned area,unsigned c) {
     return ptr>=0x4500 && ptr<=0x7f00 ? bank+(ptr-0x4000) : 0;
 }
 
+static const uint8_t cap_by_set[]={0,0,0x28,0x60,0,0x45,0,0x3c,0x3c,0x3c,0};
+
+/* Check both feet against the authored cap. World can retain the contact
+   flag during the save message even after Samus has left the platform. */
+static int standing_pillar(void) {
+    unsigned area=player_sector();
+    if (area>=7 || rd(0xd00e)) return -1;
+    unsigned x=rd(0xffc2) | rd(0xffc3)<<8;
+    unsigned y=(rd(0xffc0) | rd(0xffc1)<<8)+28;
+    if (y&7) return -1;
+    unsigned table=rd(0xd80d) | rd(0xd80e)<<8;
+    for (unsigned foot=x+4;foot<=x+12;foot+=8) {
+        unsigned cell=((y>>4)&240)|((foot>>8)&15);
+        const uint8_t *blocks=screen_blocks(area,cell);
+        if (!blocks) continue;
+        unsigned block=blocks[(y&240)|((foot>>4)&15)];
+        unsigned tile=rd(0xda00+4*block+((y>>2)&2)+((foot>>3)&1));
+        if (!(rd(0xdc00+tile)&128)) continue;
+        for (unsigned set=1;set<sizeof cap_by_set;set++)
+            if (cap_by_set[set]==block && world_set_address(set-1)==table)
+                return foot&~15;
+    }
+    return -1;
+}
+
+void wide_settle_on_pillar(void) {
+    if (!rd(0xd07d) || rd(0xc463) || (buttons_held & ~8u)) return;
+    int target=standing_pillar();
+    if (target<0) return;
+    int x=rd(0xffc2) | rd(0xffc3)<<8;
+    if (x==target) return;
+    x+=x<target ? 1 : -1;
+    wr(0xffc2,x); wr(0xffc3,x>>8);
+}
+
+unsigned wide_pillar_front(void) {
+    int x=rd(0xffc2) | rd(0xffc3)<<8;
+    return !(x&15) && !rd(0xc463) && !(buttons_held & ~8u) && standing_pillar()==x;
+}
+
+/* Start can be pressed before the settling movement has finished. Store
+   the cap center for the recharge ring and the next load without warping Samus. */
+void wide_save_pillar_position(unsigned address) {
+    int target=standing_pillar();
+    if (target>=0) { wr(address,target); wr(address+1,target>>8); }
+}
+
 enum { map_x=10, map_y=25, map_size=112, local_size=16, local_side=map_size/local_size,
        local_inset=(map_size-local_side*local_size)/2,
        local_count=local_side*local_side, local_center=local_count/2 };
@@ -426,7 +473,6 @@ static unsigned marker_offset_in_room(unsigned coord) {
 /* Each World tileset has a distinct metatile for the top of a pillar.
    Its contact tiles carry bit 7 in the corresponding collision table. */
 static int draw_save_platforms(void) {
-    static const uint8_t cap_by_set[]={0,0,0x28,0x60,0,0x45,0,0x3c,0x3c,0x3c,0};
     int selected=0;
     for (unsigned at=0;at<(overview ? 256 : local_count);at++) {
         unsigned id=overview ? (sector<<8)|at : nearby[at];

@@ -21,7 +21,7 @@ The v1.0.0 output is 2,022,592 bytes. Its SHA-256 is `1f3f8d1d7cfb3edb960a1bf8a2
 
 ## Inside the Advance version
 
-The screenshots and GIFs below were captured in mGBA from the Advance v1.0.0 release build.
+The screenshots and GIFs below were captured in mGBA from the current Advance source build. Save-platform centering was added after the v1.0.0 patch.
 
 ### Scenery and save platforms
 
@@ -39,7 +39,9 @@ Each liquid shore has one bubble pattern. Some bubbles swell and pop at the surf
 | --- | --- |
 | ![A bubble swelling and bursting at the lava surface](verification/redux/ambient-previews/03-lava-surface.gif) | ![A submerged bubble rising to the shoreline and spreading into a ripple](verification/redux/ambient-previews/04-acid-bubbles.gif) |
 
-At a save platform, a mint-colored ring rises from Samus’s boots as her energy and missiles refill. The two pillar lights hold steady for a moment, then resume their slow pulse.
+When Samus stands still on a save platform, she eases to the center and turns to face the screen. Press **Start** to save. A mint-colored ring rises from her boots as her energy and missiles refill. Reloading the file returns her to the middle of the pillar. The two pillar lights hold steady for a moment, then resume their slow pulse.
+
+![Samus facing forward at the center of the Tower save platform](verification/redux/save-platform.png)
 
 | Samus recharging | Pillar lights after a save |
 | --- | --- |

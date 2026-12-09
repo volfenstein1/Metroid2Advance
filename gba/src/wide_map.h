@@ -3,6 +3,9 @@
 unsigned wide_saved_tanks(unsigned slot);
 void map_load(unsigned existing);
 void wide_save_platform(void);
+void wide_settle_on_pillar(void);
+unsigned wide_pillar_front(void);
+void wide_save_pillar_position(unsigned address);
 void map_pickup(unsigned item);
 void map_queen(void);
 void map_visit(void);

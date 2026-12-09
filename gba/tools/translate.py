@@ -181,7 +181,11 @@ def widen_gameplay(decoded, symbols):
            "wr(0xd817,wide_saved_tanks(rd(0xd0a3)));")
     before("createNewSave", 0, "xor8(A);", "map_load(0);")
     before("loadSaveFile", 6, "A = 10;", "map_load(1);")
+    before("poseFunc_standing.endIf_A", 0, "xor8(A);", "wide_settle_on_pillar();")
+    before("drawSamus_standing", 0, "D = 0;",
+           f"if (wide_pillar_front()) return {symbols['drawSamus_faceScreen.endIf'][1]};")
     before("saveFileToSRAM", 0, "A = 10;", "wide_save_platform();")
+    before("saveFileToSRAM", 54, "A = rd(65480);", "wide_save_pillar_position(HL-2);")
     before("enAI_itemOrb.break", 0, "A = C;", "map_pickup(C);")
     before("queenStateFunc_prepDeath", 6, "A = 80;", "map_queen();")
     # Allow Start in the Queen fight and landing pose. Keep the door and save-pad checks.

@@ -855,6 +855,16 @@ static void check_queen_pause(void) {
     if ((seen&3)!=3) fail("Missing both halves of the Queen attack sprite");
     puts("Queen pause, attack animation and sprite palettes passed.");
 }
+static int pillar_front_visible(void) {
+    /* First row of World's three-column front-facing Samus metasprite. */
+    for (unsigned i=0;i<38;i++) {
+        unsigned p=0xc002+4*i;
+        if (get(&port,p,1)==0 && get(&port,p+4,1)==1 && get(&port,p+8,1)==2 &&
+            get(&port,p+12,1)==0x10) return 1;
+    }
+    return 0;
+}
+
 /* The Tower pillar checkpoint, with six tanks, seven energy and no missiles. */
 static void check_platform_recharge(const char *rom) {
     unsigned char battery[32768];
@@ -872,13 +882,30 @@ static void check_platform_recharge(const char *rom) {
     if (!get(&port,0xd07d,1) || get(&port,0xd051,2)!=7 || get(&port,0xd053,2)!=0)
         fail("Tower pillar did not wait for Start");
 
-    unsigned wall=displayed_hash(0,32,120,106);
+    if (get(&port,0xffc2,2)!=0xa80 || !pillar_front_visible())
+        fail("Off-center legacy load did not settle on the pillar");
+    for (unsigned side=0;side<2;side++) {
+        hold_keys(side ? 16 : 32,4);
+        int last=get(&port,0xffc2,2);
+        if ((side ? last<=0xa80 : last>=0xa80) || pillar_front_visible())
+            fail("Movement did not release pillar pose");
+        for (unsigned i=0;i<24;i++) {
+            step(&port,0);
+            int x=get(&port,0xffc2,2);
+            if (abs(x-last)>1 || abs(x-0xa80)>abs(last-0xa80))
+                fail("Pillar centering jumped or moved away from center");
+            last=x;
+        }
+        if (last!=0xa80 || !pillar_front_visible()) fail("Missing centered reload pose");
+    }
+    unsigned wall=displayed_hash(0,32,110,106);
     const unsigned ring=0x07000000+8*98;
     step(&port,8);
     unsigned phases=0, visible=0, first_y=0, last_y=0;
     for (unsigned i=0;i<50;i++) {
         step(&port,0);
-        if (displayed_hash(0,32,120,106)!=wall)
+        if (!pillar_front_visible()) fail("Pillar save lost front pose");
+        if (displayed_hash(0,32,110,106)!=wall)
             fail("Stationary room scenery changed when saving");
         unsigned attr=port.core->busRead16(port.core,ring);
         if (attr&512) continue;
@@ -907,12 +934,12 @@ static void check_platform_recharge(const char *rom) {
     if (!port.core->loadSave(port.core,VFileMemChunk(saved,size))) fail("Could not reopen pillar save");
     free(saved);
     boot_to_game(&port,false);
-    if (get(&port,0xffc2,2)!=0xa8b || get(&port,0xffc0,2)!=0xa6c ||
+    if (get(&port,0xffc2,2)!=0xa80 || get(&port,0xffc0,2)!=0xa6c ||
         get(&port,0xd051,2)!=0x699 || get(&port,0xd053,2)!=0x150)
         fail("Pillar location or refilled inventory lost on cold boot");
     /* The Tower pillar cap is at metatile (8,8) in World E:AA.
        Move off it so Start opens the map through the normal controls. */
-    hold_keys(16,44); hold_keys(0,5);
+    hold_keys(16,60); hold_keys(0,5);
     hold_keys(8,3); hold_keys(0,7);
     if (get(&port,0xff9b,1)!=8 || map_ink(65,79)!=6 || map_ink(68,82)!=6)
         fail("Missing Tower save platform at its local map position");
