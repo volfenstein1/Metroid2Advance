@@ -8,10 +8,27 @@ The native GBA port is playable from a fresh file through the Queen, the hatchli
 
 ## Small touches in the widescreen remaster
 
-- **At the landing site**, a small *Advance* sits beside the red II on the title screen. Once Samus steps outside, grass sways beside the gunship and the distant stars scroll more slowly than the foreground. [Surface grass](verification/redux/ambient-previews/01-surface-grass.gif)
-- **Underground**, hanging vines sway at nine locations. At seven overhangs, an occasional drop falls and splashes on the ledge below. [Vines](verification/redux/additional-vines.gif) · [Cave drips](verification/redux/additional-drips.gif)
-- **Along liquid shores**, bubbles either pop at the surface or rise from below and leave a ripple. Each shoreline uses one of the two patterns. In the laboratory, a faint highlight travels across the curved red pipe ends. [Surface pops](verification/redux/ambient-previews/03-lava-surface.gif) · [Rising bubbles](verification/redux/ambient-previews/04-acid-bubbles.gif) · [Pipe highlights](verification/redux/ambient-previews/06-laboratory-lights.gif)
-- **At a save platform**, a mint-colored ring rises from Samus’s boots as her energy and missiles refill. The two pillar lights hold steady for a moment, then resume their slow pulse. [Recharge animation](verification/redux/save-recharge.gif)
+### Scenery and save platforms
+
+The title screen above tucks a small *Advance* beside the red II. At the landing site, grass sways beside the gunship while the distant stars scroll more slowly than the foreground. Underground, vines sway at nine locations. At seven overhangs, a drop occasionally falls and splashes on the ledge below.
+
+| Surface grass | Hanging vines |
+| --- | --- |
+| ![Grass swaying beside the gunship, with a magnified view of the blades](verification/redux/ambient-previews/01-surface-grass.gif) | ![A hanging vine shifting between two poses](verification/redux/ambient-previews/02-hanging-vines.gif) |
+| **Cave drips** | **Laboratory pipes** |
+| ![A drop falling from an overhang and splashing on the ledge](verification/redux/ambient-previews/05-cave-drip.gif) | ![A faint highlight crossing the curved red end of a laboratory pipe](verification/redux/ambient-previews/06-laboratory-lights.gif) |
+
+Each liquid shore has one bubble pattern. Some bubbles swell and pop at the surface. Others rise from below and leave a ripple.
+
+| Surface pop | Rising bubble |
+| --- | --- |
+| ![A bubble swelling and bursting at the lava surface](verification/redux/ambient-previews/03-lava-surface.gif) | ![A submerged bubble rising to the shoreline and spreading into a ripple](verification/redux/ambient-previews/04-acid-bubbles.gif) |
+
+At a save platform, a mint-colored ring rises from Samus’s boots as her energy and missiles refill. The two pillar lights hold steady for a moment, then resume their slow pulse.
+
+| Samus recharging | Pillar lights after a save |
+| --- | --- |
+| ![A recharge ring climbing from Samus’s boots as the HUD refills](verification/redux/save-recharge.gif) | ![The two front windows of the save pillar settling after recharge](verification/redux/ambient-previews/08-save-platform.gif) |
 
 ### Exploration map
 
@@ -48,13 +65,21 @@ The importer reads the RGB555 color banks, area assignments from door scripts, a
 
 ## Wide-screen HUD prototype
 
-[Play the 240×160 Redux prototype](gba/build/metroid2-wide.gba) or [watch the surface replay](verification/redux/wide-surface.gif). The [title starfield](verification/redux/wide-title.png) fills the 240×160 display. Parallax uses each room’s existing vegetation, cave-wall details, masonry or laboratory tiles in their authored layout. Vegetation and nearby details scroll horizontally at half camera speed. The Redux title stars and recessed wall patterns scroll at quarter speed. Both layers follow the terrain vertically. Inside the lava shoreline, the original bright flecks move independently of the darker liquid. [Surface and lava in motion](verification/redux/parallax-depths.gif) Fading doors keep each room’s layers and palette together through the fade. [Landing in motion](verification/redux/landing-parallax.gif) · [Area captures](verification/redux/area-parallax.png)
+[Play the 240×160 Redux prototype](gba/build/metroid2-wide.gba) or [watch the surface replay](verification/redux/wide-surface.gif). The [title starfield](verification/redux/wide-title.png) fills the 240×160 display. Parallax uses each room’s existing vegetation, cave-wall details, masonry or laboratory tiles in their authored layout. Vegetation and nearby details scroll horizontally at half camera speed. The Redux title stars and recessed wall patterns scroll at quarter speed. Both layers follow the terrain vertically. Inside the lava shoreline, the original bright flecks move independently of the darker liquid. Fading doors keep each room’s layers and palette together through the fade.
 
-Scrolling rooms use the full 160-pixel screen height at the original pixel scale. At a floor or ceiling, the display camera shifts to keep the room in view. Energy, reserve tanks and missiles appear at upper left, with the remaining Metroids at upper right. A solid missile icon means missiles are selected. Save and pickup text still use the original temporary message row. Authored room boundaries clip the scenery. During scrolling doors, the camera follows the passage across both rooms at widescreen scale. The Queen encounter uses its original framing. [Horizontal and vertical door crossings](verification/redux/wide-doors.gif)
+![Surface and lava scenes showing foreground and background layers scrolling at different speeds](verification/redux/parallax-depths.gif)
+
+Scrolling rooms use the full 160-pixel screen height at the original pixel scale. At a floor or ceiling, the display camera shifts to keep the room in view. Energy, reserve tanks and missiles appear at upper left, with the remaining Metroids at upper right. A solid missile icon means missiles are selected. Save and pickup text still use the original temporary message row. Authored room boundaries clip the scenery. During scrolling doors, the camera follows the passage across both rooms at widescreen scale. The Queen encounter uses its original framing.
+
+| Widescreen HUD at the landing site | Camera following a door crossing |
+| --- | --- |
+| ![Samus beside the gunship with energy, missiles, and the Metroid count in the upper corners](verification/redux/wide-ship.png) | ![The widescreen camera tracking Samus between rooms](verification/redux/wide-doors.gif) |
 
 All six energy tanks raise Samus’s capacity, giving her up to 699 energy. Loading an older save that already records all six pickups restores the sixth tank and preserves her current energy.
 
-In the widescreen build, hold **L** to aim diagonally up. Hold **L + Down** to aim diagonally down. **B** fires the selected beam or missile. Samus can run or jump while aiming, and holding Down with L keeps a standing Samus on her feet. Release L to return to the original aiming controls. [In-game diagonal poses](verification/redux/diagonal-aim.png)
+In the widescreen build, hold **L** to aim diagonally up. Hold **L + Down** to aim diagonally down. **B** fires the selected beam or missile. Samus can run or jump while aiming, and holding Down with L keeps a standing Samus on her feet. Release L to return to the original aiming controls.
+
+![In-game poses for diagonal aiming with the beam and missile cannon](verification/redux/diagonal-aim.png)
 
 Hold **R** to equip missiles and press **B** to fire. Release **R** to restore the beam you were using. **Select** still switches weapons, and **L + R + B** fires a diagonal missile.
 
@@ -62,7 +87,9 @@ Press **Start** to open the room map or resume play, including during the Queen 
 
 From either pause map, press **B** for Suit Status. **Up / Down** highlights a beam and **A** equips it. **B** returns to the map and **Start** resumes play. The Upgrades list names each piece of gear you have collected. Both map views show your Energy Tank and Missile Tank totals. Current energy and ammunition appear at the top. Each save keeps its collected beams. Older widescreen files recover their equipped beam and any beam pickups recorded on their survey. [Suit status screen](verification/redux/suit-status.png)
 
-The wide edition gives the gunship copper plating and cool engine glass, and uses slate-blue stone in the first cave. Both color editions use the original silhouettes for Samus’s movement frames and apply Redux colors by pose. The cannon keeps its barrel through beam and missile swaps. In the wide edition, damage briefly warms the colors of Samus and enemies, preserving their shading and the original flash timing. Frozen enemies use the Ice Beam palette. The floating counter uses the original two-frame Metroid icon. [Samus motion comparison](verification/redux/samus-motion-study.png) [Before and after](verification/redux/color-comparison.png)
+The wide edition gives the gunship copper plating and cool engine glass, and uses slate-blue stone in the first cave. Both color editions use the original silhouettes for Samus’s movement frames and apply Redux colors by pose. The cannon keeps its barrel through beam and missile swaps. In the wide edition, damage briefly warms the colors of Samus and enemies, preserving their shading and the original flash timing. Frozen enemies use the Ice Beam palette. The floating counter uses the original two-frame Metroid icon. [Samus motion comparison](verification/redux/samus-motion-study.png)
+
+![Color comparison showing the gunship, cave stone, and Samus’s suit](verification/redux/color-comparison.png)
 
 Build with `make -C gba -j4 wide` and replay the first passage with `make -C gba -j4 check-wide`. During ordinary gameplay, enemies enter through the expanded margins. Beams and missiles can travel to the GBA screen edges and collide with enemies or terrain along the way. [Landing site](verification/redux/wide-ship.png) · [First cave](verification/redux/wide-cave.png) · [Spider Ball ceiling](verification/redux/wide-ceiling.png) · [Queen chamber](verification/redux/wide-queen.png)
 
