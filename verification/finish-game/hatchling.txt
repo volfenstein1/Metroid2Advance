@@ -1,0 +1,8 @@
+# Provisional World-only route, global frames 242823 through 243187.
+# Native verification and cleanup status: README.md.
+# Input frames [242823, 243187) from finish-through-credits-complete1.txt.
+1 68/20
+1 24/21
+1 64/00
+1 48/20
+1 160/00

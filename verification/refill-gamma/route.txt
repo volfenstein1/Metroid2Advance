@@ -1,0 +1,234 @@
+# Each row repeats a sequence of frame counts / hexadecimal keypad masks.
+# A=01 B=02 Select=04 Start=08 Right=10 Left=20 Up=40 Down=80.
+# Leave the hunting grounds pillar and reach the cleared eastern Gamma chamber.
+ 1  1/20 1/22 39/20 73/00 40/10 56/00
+ 1  23/10 56/00 40/20 88/00 12/10 23/20
+ 1  24/21 40/10 32/00 25/82 52/20 25/82
+ 1  23/10 16/12 12/10 25/82 32/00 20/40
+ 1  25/82 40/10 168/20 100/00
+
+# Bomb the floor and roll down into the passage.
+ 1  1/01 24/00 36/20 1/00 1/02 10/10
+ 1  83/00 15/20 98/00
+
+# Follow the passage east to the next shaft.
+ 1  223/10 2/00 2/40 1/00 35/11 40/10
+ 1  35/11 40/10 35/11 40/10 35/11 60/10
+ 1  28/00
+
+
+# Climb to the middle branch, keeping clear of the upper bugs.
+ 1 39/21 9/11 18/10 24/11 24/21 21/10
+ 2 39/11 9/21 21/20
+ 1 39/21 9/11 21/10 39/11 9/21 21/20 120/10 20/00
+ 1 48/11 21/10 48/11 21/10 48/11 60/10 90/00
+
+# Cross the corridor into the second shaft.
+ 1 200/12 60/00 48/11 60/10 60/00 180/12 100/00
+ 1 48/11 100/10 150/00 50/10 300/00
+
+# Fall down the safe side and take the lower west passage.
+ 1 20/20 180/00 500/00
+ 1 48/11 21/20 48/21 80/20 90/00
+
+# Select missiles before entering the Gamma's chamber.
+ 1 3/04 3/00 100/20 180/82
+
+# Drop past the Gamma toward the energy refill.
+ 1 12/20 60/10 35/00 30/20 100/00
+
+# Clear the plants below the safe perch with Plasma Beam.
+ 1 3/04 3/00 12/10 100/82
+
+# Bomb the floor plants, then crawl under the pipes toward the refill well.
+ 1 8/00 8/80 8/00 8/80 8/02 100/00 32/10
+ 1 15/10 8/02 100/00 30/10
+ 1 5/20 8/02 100/00 20/10
+ 1 5/10 8/02 100/00 12/10 8/80 130/40
+
+# Drop inside the refill shaft and clear its base with Plasma Beam.
+ 1 8/01 8/40 130/82 8/40 100/82
+
+# Return through the narrow tunnel, bombing the plants from the other side.
+ 1 80/22 8/00 8/80 8/00 8/80 80/20
+ 1 8/02 100/00 70/20
+ 1 8/02 100/00 14/20 8/40 8/00 8/40
+
+# Start a spin jump, then release the direction during jump startup.
+# This permits vertical Space Jumps through the narrow gap between the pipes.
+ 1 1/11 47/01 21/00
+ 5 48/01 21/00
+
+# Return to the Gamma's level and fire from the floating platform.
+ 1 35/20 12/10 10/00 3/04 8/00
+ 4 3/42 25/40
+ 1 3/22 25/20 3/22 25/20 3/42 25/40 3/42 25/40
+
+# Climb back around the platform that obstructs the vertical jump.
+ 1 4/11 44/01 21/00 48/01
+ 1 21/10 24/11 24/21 21/20 24/11 24/21
+ 1 3/42 5/10 25/40
+12 3/42 17/40
+
+# Finish the fight, climbing back into range when knocked onto a lower platform.
+ 1 48/21 21/10
+ 1 24/11 24/21 21/10 24/21 24/11 21/20
+ 1 24/11 24/21
+ 1 3/22 17/20 3/42 17/40
+ 1 4/11 44/01 21/00 48/01 21/00 48/01
+ 1 3/22 17/20 3/42 17/40
+ 1 48/21 8/00 8/42 40/40
+ 2 8/42 40/40
+
+# Leave the defeated Gamma via the upper east passage.
+ 1 100/00 8/04 8/00 48/11 12/20
+ 1 48/21 21/10 24/21 24/11 21/10
+ 1 24/21 24/11 21/20 48/11 100/10 90/00
+ 1 48/11 21/10 48/11 21/10 48/11 100/10 90/00
+
+# Space Jump up the long shaft between the spiked walls.
+ 1 19/11
+ 1 21/10
+ 1 25/11
+ 1 12/10
+ 1 32/20
+ 1 21/21
+ 1 4/11
+ 1 44/10
+ 1 25/11
+ 1 9/10
+ 1 22/20
+ 1 25/21
+ 1 6/20
+ 1 38/10
+ 1 11/11
+ 1 4/10
+ 1 17/20
+ 1 25/21
+ 1 19/20
+ 1 25/10
+ 1 25/11
+ 1 3/10
+ 1 41/20
+ 1 12/21
+ 1 13/11
+ 1 21/10
+ 1 25/11
+ 1 5/10
+ 1 20/20
+ 1 25/21
+ 1 8/20
+ 1 36/10
+ 1 11/11
+ 1 6/10
+ 1 15/20
+ 1 25/21
+ 1 19/20
+ 1 25/10
+ 1 25/11
+ 1 3/10
+ 1 41/20
+ 1 12/21
+ 1 13/11
+ 1 21/10
+ 1 25/11
+ 1 5/10
+ 1 20/20
+ 1 25/21
+ 1 8/20
+ 1 36/10
+ 1 11/11
+ 1 6/10
+ 1 15/20
+ 1 25/21
+ 1 19/20
+ 1 25/10
+ 1 25/11
+ 1 3/10
+ 1 41/20
+ 1 12/21
+ 1 13/11
+ 1 21/10
+ 1 25/11
+ 1 5/10
+ 1 20/20
+ 1 25/21
+ 1 8/20
+ 1 36/10
+ 1 11/11
+ 1 6/10
+ 1 15/20
+ 1 25/21
+ 1 19/20
+ 1 25/10
+ 1 25/11
+ 1 3/10
+ 1 41/20
+ 1 12/21
+ 1 13/11
+ 1 21/10
+ 1 25/11
+ 1 5/10
+ 1 20/20
+ 1 25/21
+ 1 8/20
+ 1 36/10
+ 1 11/11
+ 1 6/10
+ 1 15/20
+ 1 25/21
+ 1 19/20
+ 1 25/10
+ 1 25/11
+ 1 3/10
+ 1 41/20
+ 1 12/21
+ 1 13/11
+ 1 21/10
+ 1 25/11
+ 1 5/10
+ 1 20/20
+ 1 25/21
+ 1 8/20
+ 1 36/10
+ 1 11/11
+ 1 6/10
+ 1 15/20
+ 1 25/21
+ 1 19/20
+ 1 25/10
+ 1 25/11
+ 1 2/10
+
+# Take the upper west opening and return across the corridor.
+ 1 48/21 21/20 48/21 140/20 90/00
+ 1 200/22 48/21 120/20 80/00
+ 1 48/21 120/20 100/00
+
+# Cross the earlier shaft and return to the lower passage.
+ 1 48/21 21/20 48/21 150/20 100/00 180/22 80/00
+# Cross the lower corridor, then bomb the floor from below and climb through.
+ 1  315/20 1/80 1/00 1/80 20/00 1/01
+ 1  1/00 65/20 1/80 2/00 1/80 2/00
+ 1  1/80 2/00 60/20 1/02 18/20 81/00
+ 1  40/10
+
+# Return to the bottom of the hunting grounds approach shaft.
+ 1  40/20 1/01 1/40 44/20 3/00 90/20
+ 1  48/00
+
+# Space Jump up the approach shaft and enter the pillar room.
+ 1  32/21 16/11 18/10 16/11 32/21 21/20
+ 1  44/11 4/21 21/20 24/11 24/21 21/20
+ 1  44/11 4/21 21/20 32/11 16/21 21/20
+ 1  32/21 16/11 21/10 39/11 9/21 21/20
+ 1  44/11 4/21 21/20 39/11 9/21 21/20
+ 1  39/21 9/11 21/10 39/11 9/21 21/20
+ 1  32/21 16/11 21/10 32/11 16/21 21/20
+ 1  32/11 16/21 21/20 5/11 11/21 11/11
+ 1  11/21 10/11 1/10 11/20 9/10 3/11
+ 1  11/21 11/11 60/21
+
+# Climb onto the pillar and save.
+ 1  39/11 2/00 22/01 16/11 65/00 1/08
+ 1  60/00

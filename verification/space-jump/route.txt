@@ -1,0 +1,83 @@
+# Each row repeats a sequence of frame counts / hexadecimal keypad masks.
+# A=01 B=02 Select=04 Start=08 Right=10 Left=20 Up=40 Down=80.
+
+# Jump into the lower east passage and leave the main cavern.
+ 1  16/20 160/10 1/40 15/00 40/01
+ 1  40/11 80/10 42/01 190/11 200/10
+ 1  35/01 90/11 120/10 35/11 120/10
+
+# Use Spider Ball through the winding passages and jump to the lower east exit.
+ 1  240/10
+ 3  1/80 6/00
+ 1  530/10
+ 3  1/80 6/00
+ 1  310/20
+ 3  1/80 6/00
+ 1  658/20 140/10 16/20 1/40 12/00
+ 1  28/01 190/11
+
+# Cross the acid pool and enter the long shaft.
+ 8  35/11 39/10
+
+# Climb past the middle opening and take the upper exit.
+ 1  35/11 39/10 35/11 124/10
+ 3  1/80 6/00
+ 1  610/40 1/01 115/20
+ 3  1/80 6/00
+ 1  1365/40
+ 3  1/80 6/00
+ 1  450/40 150/10
+
+# Cross the Yumee corridor to the third Chozo ruins.
+ 1  1500/10
+
+# Climb the west side of the ruins and drop into the first sand pit.
+ 1  155/10 1/01 277/10 101/00 110/10
+ 3  1/80 6/00
+ 1  1225/10
+
+# Shoot down through the sand and bomb left into the Space Jump room.
+ 1  105/00 1/40 15/00
+18  9/01 3/82 20/00
+ 3  1/80 6/00
+24  3/22 14/20
+
+# Climb to the statue, shoot the orb and collect the Space Jump.
+30  3/22 14/20
+ 1  52/00
+ 3  1/80 6/00
+ 1  520/40 1/01 24/20 25/00 1/40
+ 1  9/00 95/20 3/00 15/01 3/03
+ 1  16/01 19/20 315/00 105/10 50/00
+
+# Return through the shaft and bomb the sand on the way out.
+ 1  35/10 65/20 1/80 6/00 1/80
+ 1  75/00
+ 7  9/01 3/82 28/00
+ 2  1/80 6/00
+40  2/12 14/10
+
+# Shoot upward to clear the sand and begin a spin jump.
+25  2/12 14/10
+ 1  50/00 1/40 15/00
+12  3/42 12/40
+ 1  18/01 3/43 15/41 45/40 60/00
+ 1  2/20 4/00 2/21 38/01 26/00
+
+# Chain Space Jumps up to the roof.
+ 1  15/11 35/01 1/00 16/11 34/01
+ 1  16/00
+ 5  48/11 21/10 48/21 21/20
+ 2  48/11 21/10
+ 1  48/11 91/10
+
+# Cross the roof and drop through the opening to the save room.
+ 1  380/10 10/01 43/11 90/00 23/10
+ 1  330/00
+
+# Shoot through the sand, reach the pillar and press Start to save.
+ 1  65/20
+10  9/01 3/82 23/00
+ 1  9/01 3/82 93/00 14/01 55/21
+ 1  10/20 60/00 34/20 60/00 10/01
+ 1  7/21 85/00 1/08 70/00

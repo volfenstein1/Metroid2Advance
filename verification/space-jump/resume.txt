@@ -1,0 +1,11 @@
+# Each row repeats a sequence of frame counts / hexadecimal keypad masks.
+# A=01 B=02 Select=04 Start=08 Right=10 Left=20 Up=40 Down=80.
+
+# Leave the reloaded pillar and drop into the shaft.
+ 1  52/20 138/00
+
+# Start a spin jump and wait for the descent.
+ 1  28/11 8/00
+
+# Press A again in midair and rise with Space Jump.
+ 1  19/01

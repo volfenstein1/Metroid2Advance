@@ -1,0 +1,5 @@
+# Provisional World-only route, global frames 248967 through 256811.
+# Final animation begins at 256691; retain 120 frames to show its loop.
+# Native verification status: README.md.
+# Input frames [248967, 256811) from finish-through-credits-complete1.txt.
+1 7844/00

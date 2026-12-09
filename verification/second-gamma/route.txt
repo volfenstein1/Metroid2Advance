@@ -1,0 +1,120 @@
+# Each row repeats a sequence of frame counts / hexadecimal keypad masks.
+# A=01 B=02 Select=04 Start=08 Right=10 Left=20 Up=40 Down=80.
+
+# Leave the western pillar and crawl through the main shaft to the first fork.
+ 1  1/40 3/00 395/20 32/21 40/20
+ 1  32/21 300/20 3/23 24/21
+ 2  3/22 14/20
+ 1  3/13 24/11
+ 2  3/22 14/20
+ 1  15/01 20/21 15/01 25/00 15/01
+ 1  20/11 80/00
+ 3  1/80 6/00
+ 1  1500/20
+
+# Drop through the left side of the shaft and leave above the acid.
+ 1  1/01 35/10 15/40 80/20 32/10
+ 1  150/20
+
+# Cross the platforms and defeat the first Alpha.
+ 1  105/20 88/21 34/20 1/04 1/00
+ 1  12/10 7/21 3/23 16/20 3/02
+ 1  17/00 3/82 26/80 20/01 3/42
+ 1  41/40 3/22 26/20
+
+# Jump west to the next shaft and take its lower right exit.
+ 1  85/20 25/21 67/00 6/20 86/21
+ 1  15/00 40/21 52/00 12/20 35/21
+ 1  75/00 15/20 90/21 20/00 58/20
+ 1  55/10 50/00 30/20 65/10
+
+# Use the Ice Beam and bombs to cross the first sand passage.
+ 1  75/10 5/04 8/00
+ 8  2/02 12/00
+ 2  1/80 6/00
+182  2/12 14/10
+
+# Cross the next platforms and defeat the second Alpha.
+ 1  25/10 15/40 15/00 9/10 90/11
+ 1  15/00 15/10 35/11 70/00 90/11
+ 1  15/00 9/10 35/11 70/00 4/04
+ 1  1/00 3/42 17/40 3/42 26/40
+ 3  3/42 17/40
+
+# Return west across the platforms and back through the sand.
+ 1  75/00 5/04 3/00 6/20 90/21
+ 1  14/00 21/20 35/21 69/00 90/21
+ 1  14/00 30/20 35/21 69/00 12/20
+ 1  90/21 14/00 105/20
+ 8  2/02 12/00
+ 2  1/80 6/00
+167  2/22 14/20
+
+# Jump onto the shell pillar and cross to the west exit.
+ 1  85/20 20/40 15/00 8/20 88/21
+ 1  3/02 32/00 90/21 40/20
+
+# Bomb through the west sand passage to the rock wall.
+ 1  80/20
+ 8  2/02 12/00
+ 2  1/80 6/00
+201  2/22 14/20
+
+# Shoot downward to drop through the sand and follow the lower passage.
+ 1  120/00 10/10 15/40
+ 5  9/01 3/82 20/00
+ 1  8/01 65/20
+
+# Bomb the sand at the arena entrance and trigger the evolution.
+ 8  2/02 12/00
+ 2  1/80 6/00
+ 9  2/22 14/20
+ 1  112/00
+
+# Switch to missiles and defeat the second Gamma.
+ 1  28/40 5/04 1/00 18/40 15/10
+ 1  45/40 7/21 3/23 16/20 7/01
+ 1  3/03 16/00 20/01
+ 2  3/02 26/00
+ 1  20/01 12/20 3/02 26/00 20/11
+ 1  12/20 3/22 28/20 3/22 15/20
+ 1  20/11 8/00
+ 2  3/22 26/20
+ 1  20/11 12/10 3/22 26/20
+
+# Continue west and use the energy refill.
+ 1  75/00 5/04 1/00 80/20
+ 8  2/02 12/00
+ 2  1/80 6/00
+51  2/22 14/20
+ 1  2/22 114/20 20/40 9/00 28/10
+ 1  28/01 24/21 170/00
+
+# Use Spider Ball to leave the refill room, then bomb east through the arena sand.
+ 1  191/11
+ 3  1/80 6/00
+ 1  155/10 1/01 87/10
+140  2/12 14/10
+
+# Bomb across the west sand passage to the fork.
+279  2/12 14/10
+
+# Jump onto the shell pillar and use Spider Ball to climb the shaft.
+ 1  14/10 15/40 15/00 10/10 80/11
+ 1  2/02 24/00 52/21 4/02 43/00
+ 1  13/01 24/21 60/00
+ 3  1/80 6/00
+ 1  330/20
+
+# Follow the ceiling back to the main shaft and reattach after a hit.
+ 1  1605/20 1/80 6/00 270/40
+
+# Climb with Spider Ball and leave through the upper exit.
+ 1  2199/40
+
+# Return to the western pillar and save with 28 Metroids.
+ 1  1/01 57/10 15/40
+12  36/11 39/10
+ 1  36/11 119/10 47/11 40/00 25/11
+ 1  60/00 22/01 11/10 60/00 29/11
+ 1  80/00 35/21 65/00 1/08 55/00

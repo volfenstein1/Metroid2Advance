@@ -1,0 +1,278 @@
+CLANG ?= clang
+OBJCOPY ?= llvm-objcopy
+PYTHON ?= python3
+TARGET := --target=arm-none-eabi -mcpu=arm7tdmi
+CFLAGS := $(TARGET) -mthumb -O2 -ffreestanding -ffunction-sections -fno-builtin -Isrc -Wall
+REF := ../references/M2RoS
+BANKS := 0 1 2 3 4 5 8
+GEN := $(addprefix build/generated/bank,$(addsuffix .c,$(BANKS))) build/generated/pages.c
+OBJ := $(GEN:.c=.o) build/start.o build/assets.o build/scene.o build/video.o build/timing.o build/cartridge.o
+
+all: build/metroid2.gba
+
+$(GEN) build/generated/data.bin &: tools/translate.py tools/timing.py $(REF)/out/M2RoS.gb $(REF)/out/M2RoS.sym $(wildcard $(REF)/SRC/bank_*.asm) $(REF)/SRC/macros.asm
+	$(PYTHON) -B tools/translate.py $(REF) build/generated
+
+build/generated/%.o: build/generated/%.c src/logic.h Makefile
+	$(CLANG) $(CFLAGS) -c $< -o $@
+
+build/timing.o: CFLAGS += -marm
+
+build/%.o: src/%.c src/logic.h Makefile | build
+	$(CLANG) $(CFLAGS) -c $< -o $@
+
+build/%.o: src/%.S | build
+	$(CLANG) $(TARGET) -c $< -o $@
+
+build/assets.o: build/generated/data.bin
+build:
+	mkdir -p $@
+
+build/metroid2.elf: $(OBJ) gba.ld
+	$(CLANG) $(TARGET) -nostdlib -fuse-ld=lld -Wl,-T,gba.ld,-Map,build/metroid2.map $(OBJ) -o $@
+
+build/metroid2.gba: build/metroid2.elf tools/header.py
+	$(OBJCOPY) -O binary $< $@
+	$(PYTHON) -B tools/header.py $@
+
+.PHONY: all
+.DELETE_ON_ERROR:
+
+WORLD ?= ../roms/Metroid II - Return of Samus (World).gb
+VERIFY := ../verification
+build/compare: $(VERIFY)/passage/compare.c $(VERIFY)/replay.c $(VERIFY)/replay.h | build
+	$(CC) -std=gnu11 -O2 -Wall -Wextra $(filter %.c,$^) -lmgba -o $@
+
+build/profile-native: $(VERIFY)/tools/profile-native.c $(VERIFY)/replay.c $(VERIFY)/replay.h | build
+	$(CC) -std=gnu11 -O2 -Wall -Wextra $(filter %.c,$^) -lmgba -o $@
+
+check: build/metroid2.gba build/compare
+	build/compare "$(WORLD)" build/metroid2.gba $(VERIFY)/standing-jump/expected.csv $(VERIFY)/passage/route.txt
+
+.PHONY: check
+
+build/check-queen-handler: $(VERIFY)/finish-game/queen-handler.c src/timing.c src/logic.h $(VERIFY)/replay.c $(VERIFY)/replay.h | build
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -ffunction-sections -fdata-sections $(filter %.c,$^) -Wl,--gc-sections -lmgba -o $@
+
+check-queen-handler: build/check-queen-handler
+	$< "$(WORLD)"
+
+build/check-queen-raster: $(VERIFY)/finish-game/queen-raster.c src/video.c src/logic.h $(VERIFY)/replay.c $(VERIFY)/replay.h | build
+	$(CC) -std=gnu11 -O2 -Wno-attributes -Wno-pointer-to-int-cast -ffunction-sections -fdata-sections $(VERIFY)/finish-game/queen-raster.c $(VERIFY)/replay.c -Wl,--gc-sections -lmgba -o $@
+
+check-queen-raster: build/check-queen-raster
+	$< "$(WORLD)"
+
+build/check-gameplay-loops: $(VERIFY)/finish-game/gameplay-loops.c src/scene.c src/timing.c src/logic.h $(VERIFY)/replay.c $(VERIFY)/replay.h | build
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -Wno-attributes -ffunction-sections -fdata-sections $(filter %.c,$^) -Wl,--gc-sections -lmgba -o $@
+
+check-gameplay-loops: build/check-gameplay-loops
+	$< "$(WORLD)"
+
+.PHONY: check-gameplay-loops
+check: check-queen-handler check-queen-raster check-gameplay-loops
+.PHONY: check-queen-raster
+.PHONY: check-queen-handler
+
+HUNT := $(VERIFY)/first-hunt
+RUINS := $(VERIFY)/first-ruins
+SECOND := $(VERIFY)/second-alpha
+QUAKE := $(VERIFY)/second-quake
+SECOND_RUINS := $(VERIFY)/second-ruins
+VARIA := $(VERIFY)/varia-suit
+GAMMA := $(VERIFY)/first-gamma
+SECOND_GAMMA := $(VERIFY)/second-gamma
+THIRD_QUAKE := $(VERIFY)/third-quake
+SPACE_JUMP := $(VERIFY)/space-jump
+LOWER_RUINS_GAMMA := $(VERIFY)/lower-ruins-gamma
+PLASMA_BEAM := $(VERIFY)/plasma-beam
+SPIKE_SHAFT_ALPHA := $(VERIFY)/spike-shaft-alpha
+WESTERN_GAMMA := $(VERIFY)/western-gamma
+EASTERN_GAMMA := $(VERIFY)/eastern-gamma
+WEBBED_ALPHA := $(VERIFY)/webbed-alpha
+WEBBED_GAMMA := $(VERIFY)/webbed-gamma
+REFILL_GAMMA := $(VERIFY)/refill-gamma
+HUSK_GAMMA := $(VERIFY)/husk-gamma
+FOURTH_QUAKE := $(VERIFY)/fourth-quake
+FINISH := $(VERIFY)/finish-game
+CHECKPOINTS := $(RUINS) $(SECOND) $(QUAKE) $(SECOND_RUINS) $(VARIA) $(GAMMA) $(SECOND_GAMMA) $(THIRD_QUAKE) $(SPACE_JUMP) $(LOWER_RUINS_GAMMA) $(PLASMA_BEAM) $(SPIKE_SHAFT_ALPHA) $(WESTERN_GAMMA) $(EASTERN_GAMMA) $(WEBBED_ALPHA) $(WEBBED_GAMMA) $(REFILL_GAMMA) $(HUSK_GAMMA) $(FOURTH_QUAKE) $(FINISH)
+build/check-hunt: $(HUNT)/compare.c $(addsuffix /compare.c,$(CHECKPOINTS)) $(addsuffix /compare.h,$(CHECKPOINTS)) $(VERIFY)/replay.c $(VERIFY)/replay.h | build
+	$(CC) -std=gnu11 -O2 -Wall -Wextra $(filter %.c,$^) -lmgba -o $@
+
+HUNT_REPLAY = build/check-hunt "$(WORLD)" build/metroid2.gba $(HUNT)/hunt.txt $(HUNT)/before-quake.txt $(HUNT)/resume.txt
+RUINS_REPLAY = $(HUNT_REPLAY) $(RUINS)/route.txt $(RUINS)/resume.txt
+SECOND_REPLAY = $(RUINS_REPLAY) $(SECOND)/route.txt $(SECOND)/resume.txt
+QUAKE_REPLAY = $(SECOND_REPLAY) $(QUAKE)/route.txt $(QUAKE)/resume.txt
+SECOND_RUINS_REPLAY = $(QUAKE_REPLAY) $(SECOND_RUINS)/route.txt $(SECOND_RUINS)/resume.txt
+VARIA_REPLAY = $(SECOND_RUINS_REPLAY) $(VARIA)/route.txt $(VARIA)/resume.txt
+GAMMA_REPLAY = $(VARIA_REPLAY) $(GAMMA)/supplies.txt $(GAMMA)/route.txt $(GAMMA)/resume.txt
+SECOND_GAMMA_REPLAY = $(GAMMA_REPLAY) $(SECOND_GAMMA)/route.txt $(SECOND_GAMMA)/resume.txt
+THIRD_QUAKE_REPLAY = $(SECOND_GAMMA_REPLAY) $(THIRD_QUAKE)/shaft.txt $(THIRD_QUAKE)/route.txt $(THIRD_QUAKE)/crossing.txt
+SPACE_JUMP_REPLAY = $(THIRD_QUAKE_REPLAY) $(SPACE_JUMP)/route.txt $(SPACE_JUMP)/resume.txt
+LOWER_RUINS_GAMMA_REPLAY = $(SPACE_JUMP_REPLAY) $(LOWER_RUINS_GAMMA)/route.txt $(LOWER_RUINS_GAMMA)/resume.txt
+PLASMA_BEAM_REPLAY = $(LOWER_RUINS_GAMMA_REPLAY) $(PLASMA_BEAM)/route.txt $(PLASMA_BEAM)/resume.txt
+SPIKE_SHAFT_ALPHA_REPLAY = $(PLASMA_BEAM_REPLAY) $(SPIKE_SHAFT_ALPHA)/route.txt $(SPIKE_SHAFT_ALPHA)/resume.txt
+TIMING_REPLAYS = $(LOWER_RUINS_GAMMA)/alternate.txt $(SPIKE_SHAFT_ALPHA)/alternate-flame.txt $(SPIKE_SHAFT_ALPHA)/alternate-autrack.txt
+WESTERN_GAMMA_REPLAY = $(SPIKE_SHAFT_ALPHA_REPLAY) $(WESTERN_GAMMA)/route.txt $(WESTERN_GAMMA)/resume.txt $(TIMING_REPLAYS)
+EASTERN_GAMMA_REPLAY = $(WESTERN_GAMMA_REPLAY) $(EASTERN_GAMMA)/route.txt $(EASTERN_GAMMA)/resume.txt
+check-hunt: build/metroid2.gba build/check-hunt
+	$(HUNT_REPLAY)
+
+check-ruins: build/metroid2.gba build/check-hunt
+	$(RUINS_REPLAY)
+
+check-second-alpha: build/metroid2.gba build/check-hunt
+	$(SECOND_REPLAY)
+
+check-second-quake: build/metroid2.gba build/check-hunt
+	$(QUAKE_REPLAY)
+
+check-second-ruins: build/metroid2.gba build/check-hunt
+	$(SECOND_RUINS_REPLAY)
+
+check-varia-suit: build/metroid2.gba build/check-hunt
+	$(VARIA_REPLAY)
+
+check-first-gamma: build/metroid2.gba build/check-hunt
+	$(GAMMA_REPLAY)
+
+check-second-gamma: build/metroid2.gba build/check-hunt
+	$(SECOND_GAMMA_REPLAY)
+
+check-third-quake: build/metroid2.gba build/check-hunt
+	$(THIRD_QUAKE_REPLAY)
+
+check-space-jump: build/metroid2.gba build/check-hunt
+	$(SPACE_JUMP_REPLAY)
+
+check-lower-ruins-gamma: build/metroid2.gba build/check-hunt
+	$(LOWER_RUINS_GAMMA_REPLAY)
+
+check-plasma-beam: build/metroid2.gba build/check-hunt
+	$(PLASMA_BEAM_REPLAY)
+
+check-spike-shaft-alpha: build/metroid2.gba build/check-hunt
+	$(SPIKE_SHAFT_ALPHA_REPLAY)
+
+check-western-gamma: build/metroid2.gba build/check-hunt
+	$(WESTERN_GAMMA_REPLAY)
+
+check-eastern-gamma: build/metroid2.gba build/check-hunt
+	$(EASTERN_GAMMA_REPLAY)
+
+check-webbed-alpha: build/metroid2.gba build/check-hunt
+	$(EASTERN_GAMMA_REPLAY) $(WEBBED_ALPHA)/route.txt $(WEBBED_ALPHA)/resume.txt
+
+check: check-finish-game
+.PHONY: check-hunt check-ruins check-second-alpha check-second-quake check-second-ruins check-varia-suit check-first-gamma check-second-gamma check-third-quake check-space-jump check-lower-ruins-gamma check-plasma-beam check-spike-shaft-alpha check-western-gamma check-eastern-gamma check-webbed-alpha
+
+check-webbed-gamma: build/metroid2.gba build/check-hunt
+	$(EASTERN_GAMMA_REPLAY) $(WEBBED_ALPHA)/route.txt $(WEBBED_ALPHA)/resume.txt $(WEBBED_GAMMA)/route.txt $(WEBBED_GAMMA)/resume.txt
+
+.PHONY: check-webbed-gamma
+
+check-refill-gamma: build/metroid2.gba build/check-hunt
+	$(EASTERN_GAMMA_REPLAY) $(WEBBED_ALPHA)/route.txt $(WEBBED_ALPHA)/resume.txt $(WEBBED_GAMMA)/route.txt $(WEBBED_GAMMA)/resume.txt $(REFILL_GAMMA)/route.txt $(REFILL_GAMMA)/resume.txt
+
+.PHONY: check-refill-gamma
+
+check-husk-gamma: build/metroid2.gba build/check-hunt
+	$(EASTERN_GAMMA_REPLAY) $(WEBBED_ALPHA)/route.txt $(WEBBED_ALPHA)/resume.txt $(WEBBED_GAMMA)/route.txt $(WEBBED_GAMMA)/resume.txt $(REFILL_GAMMA)/route.txt $(REFILL_GAMMA)/resume.txt $(HUSK_GAMMA)/route.txt $(HUSK_GAMMA)/resume.txt
+
+.PHONY: check-husk-gamma
+
+FOURTH_QUAKE_REPLAY = $(EASTERN_GAMMA_REPLAY) $(WEBBED_ALPHA)/route.txt $(WEBBED_ALPHA)/resume.txt $(WEBBED_GAMMA)/route.txt $(WEBBED_GAMMA)/resume.txt $(REFILL_GAMMA)/route.txt $(REFILL_GAMMA)/resume.txt $(HUSK_GAMMA)/route.txt $(HUSK_GAMMA)/resume.txt $(FOURTH_QUAKE)/before.txt $(FOURTH_QUAKE)/route.txt $(FOURTH_QUAKE)/crossing.txt
+check-fourth-quake: build/metroid2.gba build/check-hunt
+	$(FOURTH_QUAKE_REPLAY)
+
+# The optional reference correction applies only to the end-to-end replay.
+ifeq ($(CORRECT_SCX),1)
+check-finish-game: check-mgba-scx
+FINISH_ENV := env LD_PRELOAD=./build/mgba-scx-latch.so
+endif
+check-finish-game: build/metroid2.gba build/check-hunt
+	$(FINISH_ENV) $(FOURTH_QUAKE_REPLAY) $(FINISH)
+
+.PHONY: check-fourth-quake check-finish-game
+
+# Experimental reference-core diagnostic; not enabled for ordinary replay checks.
+build/mgba-scx-latch.so: $(VERIFY)/tools/mgba-scx-latch.c | build
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -shared -fPIC $< -ldl -lmgba -o $@
+
+build/check-mgba-scx: $(VERIFY)/tools/mgba-scx-check.c $(VERIFY)/replay.c $(VERIFY)/replay.h | build
+	$(CC) -std=gnu11 -O2 -Wall -Wextra $(filter %.c,$^) -lmgba -o $@
+
+check-mgba-scx: build/check-mgba-scx build/mgba-scx-latch.so
+	build/check-mgba-scx "$(WORLD)" 0
+	LD_PRELOAD=./build/mgba-scx-latch.so build/check-mgba-scx "$(WORLD)" 1
+
+.PHONY: check-mgba-scx
+
+# Color edition uses the same translated game code and a separate video object.
+REDUX := ../references/Metroid2-Redux/SRC
+REDUX_INPUTS := $(shell find $(REDUX)/gfx $(REDUX)/tilesets -type f 2>/dev/null)
+build/generated/redux_colors.h build/generated/diagonal_art.h &: tools/redux_colors.py tools/redux_art.py tools/diagonal_art.py $(REDUX)/bank_006.asm $(REDUX)/data/sprites_credits.asm $(REDUX)/data/sprites_samus.asm $(REF)/SRC/data/sprites_samus.asm $(REF)/SRC/data/sprites_credits.asm $(REF)/SRC/data/sprites_creditsPointers.asm $(REF)/SRC/gfx/titleCredits/creditsSprTiles.chr $(wildcard $(REF)/SRC/tilesets/*.chr $(REF)/SRC/gfx/samus/*.chr) $(REDUX)/colors.asm $(REDUX)/maps/doors.asm $(REDUX_INPUTS) $(REF)/out/M2RoS.sym $(wildcard $(REF)/SRC/tilesets/*_metatiles.asm) $(REF)/SRC/data/title_tilemap.asm | build
+	mkdir -p $(@D)
+	$(PYTHON) -B $< $(REDUX) $(REF) build/generated/redux_colors.h.tmp build/generated/diagonal_art.h.tmp
+	mv build/generated/redux_colors.h.tmp build/generated/redux_colors.h
+	mv build/generated/diagonal_art.h.tmp build/generated/diagonal_art.h
+
+build/redux-video.o: src/video.c src/redux_video.h src/logic.h build/generated/redux_colors.h
+	$(CLANG) $(CFLAGS) -DREDUX_COLORS -Ibuild/generated -c $< -o $@
+
+build/metroid2-redux.elf: $(filter-out build/video.o,$(OBJ)) build/redux-video.o gba.ld
+	$(CLANG) $(TARGET) -nostdlib -fuse-ld=lld -Wl,-T,gba.ld,-Map,build/metroid2-redux.map $(filter-out gba.ld,$^) -o $@
+
+build/metroid2-redux.gba: build/metroid2-redux.elf tools/header.py
+	$(OBJCOPY) -O binary $< $@
+	$(PYTHON) tools/header.py $@
+
+redux: build/metroid2-redux.gba
+.PHONY: redux
+
+build/check-redux: $(VERIFY)/redux/passage.c $(VERIFY)/replay.c $(VERIFY)/replay.h | build
+	$(CC) -std=gnu11 -O2 -Wall -Wextra $(filter %.c,$^) -lmgba -o $@
+
+check-redux: redux build/check-redux
+	build/check-redux "$(WORLD)" build/metroid2-redux.gba $(VERIFY)/passage/route.txt
+.PHONY: check-redux
+
+WIDE_BANKS := $(addprefix build/wide/bank,$(addsuffix .c,0 1 2 3))
+$(WIDE_BANKS) &: tools/translate.py tools/timing.py $(REF)/out/M2RoS.gb $(REF)/out/M2RoS.sym $(wildcard $(REF)/SRC/bank_*.asm) $(REF)/SRC/macros.asm
+	$(PYTHON) -B tools/translate.py --wide $(REF) build/wide
+
+build/wide/%.o: build/wide/%.c src/logic.h src/wide_gameplay.h src/wide_map.h Makefile
+	$(CLANG) $(CFLAGS) -c $< -o $@
+
+build/generated/map_points.h: tools/map_points.py $(REF)/SRC/maps/enemyData.asm | build
+	mkdir -p $(@D)
+	$(PYTHON) -B $^ $@
+
+build/wide-map.o: src/wide_map.c src/wide_map.h src/logic.h build/generated/map_points.h
+	$(CLANG) $(CFLAGS) -Ibuild/generated -c $< -o $@
+
+build/wide-aim.o: src/wide_aim.c src/wide_gameplay.h src/logic.h build/generated/diagonal_art.h
+	$(CLANG) $(CFLAGS) -DWIDE_HUD -Ibuild/generated -c $< -o $@
+
+build/wide-scene.o: src/scene.c src/logic.h src/wide_gameplay.h src/wide_map.h Makefile
+	$(CLANG) $(CFLAGS) -DWIDE_HUD -c $< -o $@
+
+build/wide-video.o: src/video.c src/wide_gameplay.h src/redux_video.h src/wide_hud.h src/wide_ambient.h src/logic.h build/generated/redux_colors.h
+	$(CLANG) $(CFLAGS) -DREDUX_COLORS -DWIDE_HUD -Ibuild/generated -c $< -o $@
+
+build/metroid2-wide.elf: $(filter-out build/scene.o build/video.o $(WIDE_BANKS:build/wide/%.c=build/generated/%.o),$(OBJ)) $(WIDE_BANKS:.c=.o) build/wide-scene.o build/wide-map.o build/wide-aim.o build/wide-video.o gba.ld
+	$(CLANG) $(TARGET) -nostdlib -fuse-ld=lld -Wl,-T,gba.ld,-Map,build/metroid2-wide.map $(filter-out gba.ld,$^) -o $@
+
+build/metroid2-wide.gba: build/metroid2-wide.elf tools/header.py
+	$(OBJCOPY) -O binary $< $@
+	$(PYTHON) tools/header.py $@
+
+wide: build/metroid2-wide.gba
+.PHONY: wide
+
+build/check-wide: $(VERIFY)/redux/passage.c $(VERIFY)/redux/wide.c $(VERIFY)/replay.c $(VERIFY)/replay.h | build
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -DCHECK_WIDE $(filter %.c,$^) -lmgba -o $@
+
+check-wide: wide build/check-wide
+	build/check-wide "$(WORLD)" build/metroid2-wide.gba $(VERIFY)/passage/route.txt
+.PHONY: check-wide

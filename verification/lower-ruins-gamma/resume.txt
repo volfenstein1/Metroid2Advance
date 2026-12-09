@@ -1,0 +1,8 @@
+# Each row repeats a sequence of frame counts / hexadecimal keypad masks.
+# A=01 B=02 Select=04 Start=08 Right=10 Left=20 Up=40 Down=80.
+
+# Drop down the Autrack shaft and take the right passage.
+ 1  52/20 138/00 20/10 86/00 144/10
+
+# Drop through the empty Gamma chamber.
+ 1  89/10 40/00

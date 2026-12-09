@@ -1,0 +1,231 @@
+make: Entering directory '/tmp/metroid-release48-MiLZBw/gba'
+cc -std=gnu11 -O2 -Wall -Wextra ../verification/passage/compare.c ../verification/replay.c -lmgba -o build/compare
+cc -std=gnu11 -O2 -Wall -Wextra -ffunction-sections -fdata-sections ../verification/finish-game/queen-handler.c src/timing.c ../verification/replay.c -Wl,--gc-sections -lmgba -o build/check-queen-handler
+cc -std=gnu11 -O2 -Wno-attributes -Wno-pointer-to-int-cast -ffunction-sections -fdata-sections ../verification/finish-game/queen-raster.c ../verification/replay.c -Wl,--gc-sections -lmgba -o build/check-queen-raster
+cc -std=gnu11 -O2 -Wall -Wextra -Wno-attributes -ffunction-sections -fdata-sections ../verification/finish-game/gameplay-loops.c src/scene.c src/timing.c ../verification/replay.c -Wl,--gc-sections -lmgba -o build/check-gameplay-loops
+cc -std=gnu11 -O2 -Wall -Wextra ../verification/first-hunt/compare.c ../verification/first-ruins/compare.c ../verification/second-alpha/compare.c ../verification/second-quake/compare.c ../verification/second-ruins/compare.c ../verification/varia-suit/compare.c ../verification/first-gamma/compare.c ../verification/second-gamma/compare.c ../verification/third-quake/compare.c ../verification/space-jump/compare.c ../verification/lower-ruins-gamma/compare.c ../verification/plasma-beam/compare.c ../verification/spike-shaft-alpha/compare.c ../verification/western-gamma/compare.c ../verification/eastern-gamma/compare.c ../verification/webbed-alpha/compare.c ../verification/webbed-gamma/compare.c ../verification/refill-gamma/compare.c ../verification/husk-gamma/compare.c ../verification/fourth-quake/compare.c ../verification/finish-game/compare.c ../verification/replay.c -lmgba -o build/check-hunt
+[01m[Ksrc/timing.c:[m[K In function ‘[01m[Kadjust_queen_actors[m[K’:
+[01m[Ksrc/timing.c:77:45:[m[K [01;35m[Kwarning: [m[Kcomparison of integer expressions of different signedness: ‘[01m[Kint[m[K’ and ‘[01m[Kunsigned int[m[K’ [[01;35m[K]8;;https://gcc.gnu.org/onlinedocs/gcc-16.2.0/gcc/Warning-Options.html#index-Wno-sign-compare-Wsign-compare]8;;[m[K]
+   77 |         SP < 0xc002 || SP > 0xe000 || (SP-2 [01;35m[K<[m[K end && SP > HL) ||
+      |                                             [01;35m[K^[m[K
+[01m[Ksrc/timing.c:[m[K In function ‘[01m[Kload_screen_vram[m[K’:
+[01m[Ksrc/timing.c:251:34:[m[K [01;35m[Kwarning: [m[Kcomparison of integer expressions of different signedness: ‘[01m[Kint[m[K’ and ‘[01m[Kunsigned int[m[K’ [[01;35m[K]8;;https://gcc.gnu.org/onlinedocs/gcc-16.2.0/gcc/Warning-Options.html#index-Wno-sign-compare-Wsign-compare]8;;[m[K]
+  251 |         if (HL >= 0xa000 || HL+1 [01;35m[K<[m[K 0x9800+count) return 0;
+      |                                  [01;35m[K^[m[K
+[01m[Ksrc/timing.c:[m[K In function ‘[01m[Kload_credits_text[m[K’:
+[01m[Ksrc/timing.c:293:13:[m[K [01;35m[Kwarning: [m[Kcomparison of integer expressions of different signedness: ‘[01m[Kunsigned int[m[K’ and ‘[01m[Kint[m[K’ [[01;35m[K]8;;https://gcc.gnu.org/onlinedocs/gcc-16.2.0/gcc/Warning-Options.html#index-Wno-sign-compare-Wsign-compare]8;;[m[K]
+  293 |     if (max [01;35m[K>[m[K 0x8000-HL) max = 0x8000-HL;
+      |             [01;35m[K^[m[K
+[01m[Ksrc/timing.c:294:13:[m[K [01;35m[Kwarning: [m[Kcomparison of integer expressions of different signedness: ‘[01m[Kunsigned int[m[K’ and ‘[01m[Kint[m[K’ [[01;35m[K]8;;https://gcc.gnu.org/onlinedocs/gcc-16.2.0/gcc/Warning-Options.html#index-Wno-sign-compare-Wsign-compare]8;;[m[K]
+  294 |     if (max [01;35m[K>[m[K 0xc000-DE) max = 0xc000-DE;
+      |             [01;35m[K^[m[K
+[01m[Ksrc/timing.c:[m[K In function ‘[01m[Kadjust_queen_actors[m[K’:
+[01m[Ksrc/timing.c:77:45:[m[K [01;35m[Kwarning: [m[Kcomparison of integer expressions of different signedness: ‘[01m[Kint[m[K’ and ‘[01m[Kunsigned int[m[K’ [[01;35m[K]8;;https://gcc.gnu.org/onlinedocs/gcc-16.2.0/gcc/Warning-Options.html#index-Wno-sign-compare-Wsign-compare]8;;[m[K]
+   77 |         SP < 0xc002 || SP > 0xe000 || (SP-2 [01;35m[K<[m[K end && SP > HL) ||
+      |                                             [01;35m[K^[m[K
+[01m[Ksrc/timing.c:[m[K In function ‘[01m[Kload_screen_vram[m[K’:
+[01m[Ksrc/timing.c:251:34:[m[K [01;35m[Kwarning: [m[Kcomparison of integer expressions of different signedness: ‘[01m[Kint[m[K’ and ‘[01m[Kunsigned int[m[K’ [[01;35m[K]8;;https://gcc.gnu.org/onlinedocs/gcc-16.2.0/gcc/Warning-Options.html#index-Wno-sign-compare-Wsign-compare]8;;[m[K]
+  251 |         if (HL >= 0xa000 || HL+1 [01;35m[K<[m[K 0x9800+count) return 0;
+      |                                  [01;35m[K^[m[K
+[01m[Ksrc/timing.c:[m[K In function ‘[01m[Kload_credits_text[m[K’:
+[01m[Ksrc/timing.c:293:13:[m[K [01;35m[Kwarning: [m[Kcomparison of integer expressions of different signedness: ‘[01m[Kunsigned int[m[K’ and ‘[01m[Kint[m[K’ [[01;35m[K]8;;https://gcc.gnu.org/onlinedocs/gcc-16.2.0/gcc/Warning-Options.html#index-Wno-sign-compare-Wsign-compare]8;;[m[K]
+  293 |     if (max [01;35m[K>[m[K 0x8000-HL) max = 0x8000-HL;
+      |             [01;35m[K^[m[K
+[01m[Ksrc/timing.c:294:13:[m[K [01;35m[Kwarning: [m[Kcomparison of integer expressions of different signedness: ‘[01m[Kunsigned int[m[K’ and ‘[01m[Kint[m[K’ [[01;35m[K]8;;https://gcc.gnu.org/onlinedocs/gcc-16.2.0/gcc/Warning-Options.html#index-Wno-sign-compare-Wsign-compare]8;;[m[K]
+  294 |     if (max [01;35m[K>[m[K 0xc000-DE) max = 0xc000-DE;
+      |             [01;35m[K^[m[K
+cc -std=gnu11 -O2 -Wall -Wextra ../verification/tools/mgba-scx-check.c ../verification/replay.c -lmgba -o build/check-mgba-scx
+cc -std=gnu11 -O2 -Wall -Wextra -shared -fPIC ../verification/tools/mgba-scx-latch.c -ldl -lmgba -o build/mgba-scx-latch.so
+build/check-queen-handler "../roms/Metroid II - Return of Samus (World).gb"
+build/check-queen-raster "../roms/Metroid II - Return of Samus (World).gb"
+build/check-gameplay-loops "../roms/Metroid II - Return of Samus (World).gb"
+tokenff pal0 clocks236/236 differences0
+tokenff pal1 clocks236/236 differences0
+token01 pal0 clocks376/376 differences0
+token01 pal1 clocks400/400 differences0
+token02 pal0 clocks384/384 differences0
+token02 pal1 clocks384/384 differences0
+token03 pal0 clocks412/412 differences0
+token03 pal1 clocks412/412 differences0
+token04 pal0 clocks404/404 differences0
+token04 pal1 clocks404/404 differences0
+token81 pal0 clocks560/560 differences0
+token81 pal1 clocks584/584 differences0
+token82 pal0 clocks568/568 differences0
+token82 pal1 clocks568/568 differences0
+token83 pal0 clocks596/596 differences0
+token83 pal1 clocks596/596 differences0
+All original-ROM handler cases match memory, registers and clocks.
+OAM count1 carry0 clocks36/36 differences0
+OAM count1 carry1 clocks36/36 differences0
+OAM count8 carry0 clocks316/316 differences0
+OAM count8 carry1 clocks316/316 differences0
+OAM count48 carry0 clocks1916/1916 differences0
+OAM count48 carry1 clocks1916/1916 differences0
+OAM count256 carry0 clocks10236/10236 differences0
+OAM count256 carry1 clocks10236/10236 differences0
+Wall count1 delta0 clocks60/60 differences0
+Wall count1 delta85 clocks60/60 differences0
+Wall count1 delta170 clocks60/60 differences0
+Wall count1 delta255 clocks60/60 differences0
+Wall count12 delta0 clocks764/764 differences0
+Wall count12 delta85 clocks764/764 differences0
+Wall count12 delta170 clocks764/764 differences0
+Wall count12 delta255 clocks764/764 differences0
+64 early-mask fixtures match the STAT renderer and retain pending flags.
+8 original-handler staging fixtures match consumed and future body/room scroll/palette rows, including coordinate wrap.
+Neck count1 delta0 clocks68/68 differences0
+Neck count1 delta85 clocks68/68 differences0
+Neck count1 delta170 clocks68/68 differences0
+Neck count1 delta255 clocks68/68 differences0
+Neck count12 delta0 clocks860/860 differences0
+Neck count12 delta85 clocks860/860 differences0
+Neck count12 delta170 clocks860/860 differences0
+Neck count12 delta255 clocks860/860 differences0
+Neck count37 delta0 clocks2660/2660 differences0
+build/check-mgba-scx "../roms/Metroid II - Return of Samus (World).gb" 0
+Neck count37 delta85 clocks2660/2660 differences0
+Neck count37 delta170 clocks2660/2660 differences0
+Neck count37 delta255 clocks2660/2660 differences0
+Neck count62 delta0 clocks4460/4460 differences0
+Neck count62 delta85 clocks4460/4460 differences0
+Neck count62 delta170 clocks4460/4460 differences0
+Neck count62 delta255 clocks4460/4460 differences0
+64 camera actor fixtures match original memory, stack, registers and clocks.
+170 original-ROM poll-boundary fixtures match PC, flags and clocks.
+1728 neck STAT/VBlank instruction-boundary fixtures match the original ROM.
+6 bounded credits-text fixtures match original SRAM, registers and clocks.
+48 bounded LCD-off transfer fixtures match original memory, registers and clocks.
+Queen OAM loops also match; the VBlank fallback leaves registers and clocks untouched.
+Enemy transfers, collision scans, Samus metasprites and 28 boot transfer fixtures match World registers, memory and clocks.
+64 SCX transition cases match the uncorrected 456+old-new line timing.
+LD_PRELOAD=./build/mgba-scx-latch.so build/check-mgba-scx "../roms/Metroid II - Return of Samus (World).gb" 1
+64 SCX transition cases match 456-clock line timing.
+env LD_PRELOAD=./build/mgba-scx-latch.so build/check-hunt "../roms/Metroid II - Return of Samus (World).gb" build/metroid2.gba ../verification/first-hunt/hunt.txt ../verification/first-hunt/before-quake.txt ../verification/first-hunt/resume.txt ../verification/first-ruins/route.txt ../verification/first-ruins/resume.txt ../verification/second-alpha/route.txt ../verification/second-alpha/resume.txt ../verification/second-quake/route.txt ../verification/second-quake/resume.txt ../verification/second-ruins/route.txt ../verification/second-ruins/resume.txt ../verification/varia-suit/route.txt ../verification/varia-suit/resume.txt ../verification/first-gamma/supplies.txt ../verification/first-gamma/route.txt ../verification/first-gamma/resume.txt ../verification/second-gamma/route.txt ../verification/second-gamma/resume.txt ../verification/third-quake/shaft.txt ../verification/third-quake/route.txt ../verification/third-quake/crossing.txt ../verification/space-jump/route.txt ../verification/space-jump/resume.txt ../verification/lower-ruins-gamma/route.txt ../verification/lower-ruins-gamma/resume.txt ../verification/plasma-beam/route.txt ../verification/plasma-beam/resume.txt ../verification/spike-shaft-alpha/route.txt ../verification/spike-shaft-alpha/resume.txt ../verification/western-gamma/route.txt ../verification/western-gamma/resume.txt ../verification/lower-ruins-gamma/alternate.txt ../verification/spike-shaft-alpha/alternate-flame.txt ../verification/spike-shaft-alpha/alternate-autrack.txt ../verification/eastern-gamma/route.txt ../verification/eastern-gamma/resume.txt ../verification/webbed-alpha/route.txt ../verification/webbed-alpha/resume.txt ../verification/webbed-gamma/route.txt ../verification/webbed-gamma/resume.txt ../verification/refill-gamma/route.txt ../verification/refill-gamma/resume.txt ../verification/husk-gamma/route.txt ../verification/husk-gamma/resume.txt ../verification/fourth-quake/before.txt ../verification/fourth-quake/route.txt ../verification/fourth-quake/crossing.txt ../verification/finish-game
+First hunt: all 13648 states and playfields match. Alpha, pickups, quake and PSG audio checks passed.
+Pre-quake acid: all 1308 frames match. All 8192 save bytes match.
+Cold boot: fresh cores restored file 1. All 710 inputs through the drained passage match.
+First ruins: all 13243 additional frames match, including Bombs, both tunnel blasts and the first Energy Tank.
+Ruins cold boot: all 8192 save bytes match. File 1 restores 184 energy, one tank and one missile.
+All 189 frames after reloading match, including a working Morph Ball bomb.
+Second Alpha: all 21579 additional frames match, including the Ice Beam freeze, Spider Ball climb and five missile hits.
+All 8192 World save bytes match. File 1 restores 37 Metroids, 110 energy and 11 of 50 missiles.
+All 133 frames after cold boot match, including firing ice and rolling down the pillar.
+Game Over, early Start, countdown reboot and both file reloads match frame by frame.
+Second quake: 28680 additional frames match through three five-hit fights, the quake, the drained shaft and the pillar save.
+All 8192 World save bytes match. File 1 restores 34 Metroids, all three defeats, 40 energy and 11 of 50 missiles.
+All 4116 frames after cold boot match through the formerly submerged column and the far side of the shaft.
+Second ruins: 10703 frames match through the drained shaft, five missile hits and the new pillar save.
+All 8192 World save bytes match. File 1 restores 33 Metroids, 30 energy and 8 of 50 missiles.
+All 1496 frames after cold boot match, including the return to the defeated Alpha's chamber.
+Varia Suit: all 16320 frames match through the missile tank, seventh Alpha, transformation and western pillar save.
+All 8192 World save bytes match. File 1 restores Varia, 32 Metroids, 13 energy and 8 of 60 missiles.
+All 2784 frames after cold boot match, including the empty tank alcove and defeated Alpha's chamber.
+First Gamma: 6028 supply frames and 10556 hunt and save frames match, including evolution, lightning and ten missile hits.
+All 8192 World save bytes match. File 1 restores 31 Metroids, 7 energy and 8 of 60 missiles.
+All 4737 frames after cold boot match, including the return to the defeated Gamma's chamber.
+Second Gamma: two 6028-frame supply runs and 31759 hunt frames match, including both Alphas, the Gamma and the energy refill.
+All 8192 World save bytes match. File 1 restores 28 Metroids, 197 energy and 8 of 60 missiles.
+All 3298 frames after cold boot match, including the return to the empty Alpha chamber.
+Third quake: all 6028 supply frames and 11688 hunt frames match, including both five-hit Alphas, the hatch and the quake.
+Both 7032-frame approaches match. The shaft damages Samus before the quake and stays dry through the 1215-frame crossing afterward.
+All 8192 World save bytes match. File 1 restores 26 Metroids, both defeats, 161 energy and 8 of 60 missiles.
+Space Jump: 26360 frames match from the 26-Metroid save through the third ruins, pickup, ascent and pillar save.
+All 8192 World save bytes match. File 1 restores Space Jump, 26 Metroids, 70 energy and 18 of 60 missiles.
+All 245 cold-boot frames match, including a renewed midair jump rising 30 pixels.
+Lower ruins Gamma alternate: all 1685 frames match through the former delay.
+Lower ruins Gamma: all 4109 hunt frames match through the evolution, ten hits and pillar save.
+All 8192 World save bytes match. File 1 restores 25 Metroids and the Gamma defeat.
+All 569 cold-boot frames match through the empty arena.
+Plasma Beam: all 8177 hunt frames match through the Gamma, pickup and pillar save.
+All 8192 World save bytes match. File 1 restores 24 Metroids, Plasma Beam, and the defeated Gamma.
+All 36 cold-boot frames match through a Plasma Beam shot.
+Flame corridor alternate: all 2906 frames match through the former delays.
+Autrack alternate: all 11718 frames match through the former delay.
+Spike shaft Alpha: all 12205 hunt frames match through the Alpha, Energy Tank and pillar save.
+All 8192 World save bytes match. File 1 restores 23 Metroids, the Alpha defeat and two Energy Tanks.
+All 36 cold-boot frames match through a Plasma Beam shot.
+Western Gamma: all 9295 hunt frames match through the middle exit, fight and hunting grounds save.
+All 8192 World save bytes match. File 1 restores 22 Metroids and the western Gamma defeat.
+All 840 cold-boot frames match through the empty western chamber.
+Eastern Gamma: all 10242 hunt frames match through the refill, fight and hunting grounds save.
+All 8192 World save bytes match. File 1 restores 21 Metroids and both hunting grounds Gamma defeats.
+All 1111 cold-boot frames match through the empty eastern chamber.
+Webbed Alpha: all 6087 hunt frames match through the bombed floor, fight and hunting grounds save.
+All 8192 World save bytes match. File 1 restores 20 Metroids, the webbed Alpha defeat and both hunting grounds Gamma defeats.
+All 3124 cold-boot frames match through the empty webbed chamber.
+Webbed Gamma: all 10796 hunt frames match through the roof tunnel, ten hits, bomb jumps and pillar save.
+All 8192 World save bytes match. File 1 restores 19 Metroids and the webbed Gamma defeat.
+All 4590 cold-boot frames match through the empty webbed Gamma approach.
+Refill shaft Gamma: all 16298 hunt frames match through the evolution, energy refill, ten hits and pillar save.
+All 8192 World save bytes match. File 1 restores 18 Metroids and the refill shaft Gamma defeat.
+All 5466 cold-boot frames match through the empty Gamma shaft.
+Husk Gamma: all 39740 hunt frames match through the evolution, ten hits and pillar save.
+All 8192 World save bytes match. File 1 restores 17 Metroids and the husk Gamma defeat.
+All 16151 cold-boot frames match through the empty Gamma chamber.
+Fourth quake: all 74348 hunt frames match, including both expansions, ten missile hits and the quake.
+Both 22465-frame approaches match: the old shaft causes acid damage, and the fourth quake opens the dry western shaft.
+All 960 crossing frames match through the lower cavern without acid contact.
+All 8192 World save bytes match. File 1 restores 16 Metroids, three Energy Tanks and 80 missiles.
+Ending supplies: 15,033 frames, all battery bytes and the fresh-core reload match.
+Ending expedition: all 50,476 frames match through the fifth quake, return and next energy refill.
+Sixth quake: 12,936 frames match through the Alpha, both Flitt halls, missile refill, Gamma and quake.
+Ending segment: 14160 frames match; count=13 at (227,3719), bank a, energy=109 missiles=63.
+Ending segment: 9352 frames match; count=12 at (2699,2668), bank e, energy=021 missiles=36.
+Ending save at frame 86924: all SRAM bytes and fresh-core position/inventory match.
+Ending segment: 9666 frames match; count=12 at (629,676), bank 9, energy=499 missiles=36.
+Ending segment: 9026 frames match; count=11 at (1213,3956), bank a, energy=393 missiles=10.
+Ending segment: 10454 frames match; count=10 at (2675,739), bank e, energy=053 missiles=48.
+Ending segment: 3400 frames match; count=10 at (2912,612), bank e, energy=053 missiles=48.
+Ending segment: 7038 frames match; count=09 at (2267,124), bank e, energy=339 missiles=31.
+Ending segment: 9212 frames match; count=08 at (2408,3926), bank a, energy=235 missiles=59.
+Ending segment: 6874 frames match; count=08 at (2699,2668), bank e, energy=489 missiles=59.
+Ending save at frame 142594: all SRAM bytes and fresh-core position/inventory match.
+Ending segment: 3638 frames match; count=07 at (374,163), bank b, energy=395 missiles=49.
+Ending segment: 4106 frames match; count=06 at (1140,66), bank b, energy=169 missiles=29.
+Ending segment: 6959 frames match; count=06 at (2651,2124), bank e, energy=142 missiles=24.
+Ending segment: 4536 frames match; count=06 at (2699,2668), bank e, energy=126 missiles=24.
+Ending save at frame 161833: all SRAM bytes and fresh-core position/inventory match.
+Ending segment: 5824 frames match; count=06 at (2064,196), bank e, energy=499 missiles=80.
+Ending segment: 4403 frames match; count=06 at (1698,2708), bank c, energy=497 missiles=80.
+Ending segment: 6317 frames match; count=05 at (1686,1700), bank b, energy=409 missiles=75.
+Ending segment: 5014 frames match; count=05 at (3489,2149), bank b, energy=390 missiles=75.
+Ending segment: 1122 frames match; count=04 at (3452,2196), bank b, energy=381 missiles=53.
+Ending segment: 5599 frames match; count=04 at (2982,3748), bank c, energy=377 missiles=53.
+Ending segment: 1616 frames match; count=04 at (3288,3204), bank c, energy=377 missiles=53.
+Ending segment: 6031 frames match; count=04 at (84,2996), bank f, energy=369 missiles=53.
+Ending segment: 1473 frames match; count=03 at (127,2996), bank f, energy=321 missiles=37.
+Ending segment: 3737 frames match; count=03 at (1588,1836), bank b, energy=333 missiles=37.
+Ending segment: 1500 frames match; count=02 at (1653,1956), bank b, energy=312 missiles=23.
+Ending segment: 7067 frames match; count=02 at (127,3646), bank f, energy=344 missiles=23.
+Ending segment: 1709 frames match; count=01 at (211,3796), bank f, energy=275 missiles=07.
+Ending segment: 2589 frames match; count=01 at (1142,2084), bank c, energy=263 missiles=07.
+Ending segment: 2785 frames match; count=01 at (3800,3204), bank a, energy=263 missiles=07.
+Ending segment: 6777 frames match; count=01 at (2480,2412), bank a, energy=263 missiles=07.
+Ending save at frame 225396: all SRAM bytes and fresh-core position/inventory match.
+Ending segment: 305 frames match; count=01 at (3264,65492), bank f, energy=263 missiles=07.
+Ending segment: 2045 frames match; count=01 at (938,3443), bank e, energy=499 missiles=80.
+Ending segment: 2068 frames match; count=01 at (216,900), bank d, energy=499 missiles=80.
+Ending segment: 961 frames match; count=09 at (440,708), bank e, energy=499 missiles=80.
+Ending segment: 849 frames match; count=08 at (781,964), bank e, energy=499 missiles=73.
+Ending segment: 1463 frames match; count=07 at (668,1236), bank d, energy=428 missiles=66.
+Ending segment: 745 frames match; count=06 at (922,980), bank d, energy=428 missiles=61.
+Ending segment: 679 frames match; count=05 at (862,676), bank d, energy=428 missiles=56.
+Ending segment: 551 frames match; count=04 at (1492,132), bank e, energy=428 missiles=51.
+Ending segment: 550 frames match; count=03 at (997,164), bank e, energy=428 missiles=46.
+Ending segment: 908 frames match; count=02 at (108,204), bank d, energy=428 missiles=41.
+Ending segment: 633 frames match; count=01 at (134,420), bank d, energy=428 missiles=36.
+Ending segment: 1141 frames match; count=01 at (3811,4004), bank f, energy=428 missiles=36.
+Ending segment: 3685 frames match; count=00 at (3803,4004), bank f, energy=499 missiles=31.
+Ending segment: 332 frames match; count=00 at (2264,2692), bank f, energy=499 missiles=31.
+Ending segment: 364 frames match; count=00 at (1978,2708), bank f, energy=499 missiles=31.
+Queen, hatchling, ship and complete 2:48 ending match the World cartridge.
+build/compare "../roms/Metroid II - Return of Samus (World).gb" build/metroid2.gba ../verification/standing-jump/expected.csv ../verification/passage/route.txt
+Standing jump: all 22 CSV rows and playfields match.
+Passage: all 2708 states and playfields match, including both shots and the return to the ship.
+Doors: input resumes on reference frames 1045 and 2804 in both games.
+make: Leaving directory '/tmp/metroid-release48-MiLZBw/gba'
+
+real	60m30.565s
+user	17m52.023s
+sys	0m0.912s

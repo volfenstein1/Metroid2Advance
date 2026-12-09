@@ -1,0 +1,5 @@
+# Frame count / hexadecimal keypad mask, after reopening file 1 at the pillar.
+# Fire the saved Ice Beam, enter Morph Ball form and attach to the pillar.
+1 40/00 1/02 4/00 1/80 3/00 1/80 3/00 1/80 4/00
+# Follow the pillar edge down to the floor.
+1 75/10

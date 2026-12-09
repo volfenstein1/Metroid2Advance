@@ -1,0 +1,4 @@
+# Turn from the arrival pose, then step left off the ruins pillar.
+1  1/40 8/00 20/20 24/00
+# Crouch, enter Morph Ball, and place a bomb. Stay still through the blast.
+1  1/80 6/00 1/80 6/00 1/02 121/00

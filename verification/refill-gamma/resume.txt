@@ -1,0 +1,36 @@
+# Each row repeats a sequence of frame counts / hexadecimal keypad masks.
+# A=01 B=02 Select=04 Start=08 Right=10 Left=20 Up=40 Down=80.
+# Leave the hunting grounds pillar and reach the cleared eastern Gamma chamber.
+ 1  1/20 1/22 39/20 73/00 40/10 56/00
+ 1  23/10 56/00 40/20 88/00 12/10 23/20
+ 1  24/21 40/10 32/00 25/82 52/20 25/82
+ 1  23/10 16/12 12/10 25/82 32/00 20/40
+ 1  25/82 40/10 168/20 100/00
+
+# Bomb the floor and roll down into the passage.
+ 1  1/01 24/00 36/20 1/00 1/02 10/10
+ 1  83/00 15/20 98/00
+
+# Follow the passage east to the next shaft.
+ 1  223/10 2/00 2/40 1/00 35/11 40/10
+ 1  35/11 40/10 35/11 40/10 35/11 60/10
+ 1  28/00
+
+
+# Climb to the middle branch, keeping clear of the upper bugs.
+ 1 39/21 9/11 18/10 24/11 24/21 21/10
+ 2 39/11 9/21 21/20
+ 1 39/21 9/11 21/10 39/11 9/21 21/20 120/10 20/00
+ 1 48/11 21/10 48/11 21/10 48/11 60/10 90/00
+
+# Cross the corridor into the second shaft.
+ 1 200/12 60/00 48/11 60/10 60/00 180/12 100/00
+ 1 48/11 100/10 150/00 50/10 300/00
+
+# Fall down the safe side and take the lower west passage.
+ 1 20/20 180/00 500/00
+ 1 48/11 21/20 48/21 80/20 90/00
+
+
+# Enter the cleared Gamma shaft and wait beyond its spawn.
+ 1 100/20 180/00

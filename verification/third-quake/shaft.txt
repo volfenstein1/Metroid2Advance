@@ -1,0 +1,28 @@
+# Each row repeats a sequence of frame counts / hexadecimal keypad masks.
+# A=01 B=02 Select=04 Start=08 Right=10 Left=20 Up=40 Down=80.
+
+# Cross the ruins and collect two Senjoo missile drops outside the east entrance.
+ 1  1/40 3/00 152/10
+ 4  35/11 40/10
+ 1  24/00 4/10 78/11
+23  40/10 35/11
+ 1  40/10 2/13 10/11 2/13 9/11
+ 1  9/13 6/11 2/13 24/10 2/11
+ 1  9/13 6/11 2/13 2/10 9/12
+ 1  6/10 2/12 15/00 2/12 10/10
+ 1  2/12 7/10 55/11 25/10 12/20
+ 1  2/10 9/12 6/10 2/12 2/02
+ 1  10/00 2/02 7/00 2/12 10/10
+ 1  2/12 7/10
+
+# Leave through the east passage and return to the main shaft.
+ 3  35/11 39/10
+25  36/11 39/10
+
+# Use Spider Ball down the main shaft and into the lower cavern.
+ 1  270/10
+ 3  1/80 6/00
+ 1  1250/20
+
+# Release Spider Ball and reach the same point in the acid shaft before and after the quake.
+ 1  655/20 1/01 120/10

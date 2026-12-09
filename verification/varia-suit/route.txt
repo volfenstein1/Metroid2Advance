@@ -1,0 +1,101 @@
+# Each row repeats a sequence of frame counts / hexadecimal keypad masks.
+# A=01 B=02 Select=04 Start=08 Right=10 Left=20 Up=40 Down=80.
+
+# Leave the eastern pillar and cross the first part of the central hall.
+ 1  1/40 3/00 260/20
+ 9  35/21 40/20
+
+# Pass the floor turret and the western save pillar. Take the west exit.
+ 1  3/22 14/20 3/22 46/20 3/23
+ 1  24/21
+ 6  3/22 14/20
+ 1  3/23 44/21 25/00 15/01 15/10
+ 1  3/23 24/21 280/20
+10  38/21 40/20
+
+# Cross the broken bridge and drop into the pool.
+ 1  180/20 32/21 40/20 32/21 150/20
+ 1  80/00
+
+# Cross the submerged platforms and enter the ruins beneath the bridge.
+ 1  175/10 3/13 24/11 32/20 25/00
+ 1  75/11 6/10 52/11 278/10
+
+# Climb the right wall with Spider Ball to collect the missile tank.
+ 1  15/10 40/00 54/11 40/10
+ 3  1/80 6/00
+ 1  130/40
+
+# Drop through the staggered gaps and roll through the bottom passage.
+ 1  160/00 3/01 90/10 24/20 90/00
+ 1  23/10 90/00 22/20 70/00 15/20
+ 1  65/00 130/10 60/00
+
+# Unroll and select missiles as the Alpha appears.
+ 1  215/10 1/40 3/00 1/04 55/10
+
+# Land five missile hits on the seventh Alpha.
+ 1  15/10 3/03 12/01 30/10 3/42
+ 1  12/40 15/10 3/43 12/41
+ 2  3/42 12/40
+
+# Climb the far wall and follow the pipe to the ceiling above the missile door.
+ 1  85/10
+ 3  1/80 6/00
+ 1  1565/40
+
+# Open the door with five missiles and enter the room with the empty statue.
+ 1  1/01 65/00 1/40 4/00 90/20
+ 5  3/02 18/00
+ 1  120/20
+
+# Bomb the floor and follow the low passage to the room of orbs.
+ 1  1/04 3/00
+ 2  1/80 6/00
+ 1  2/02 220/00 120/20 1/80 6/00
+ 1  220/40
+
+# Bomb through the pile and drop onto the orb between the two solid blocks.
+ 1  1/01 100/20
+ 3  3/22 150/20
+ 1  3/22 145/20 60/00
+ 3  2/02 225/00
+
+# Shoot down into the orb and land on the suit. Wait for the transformation.
+ 1  1/40 7/00 18/01 2/82 710/00
+
+# Climb back through the tunnel and bomb the floor from below to get out.
+ 1  50/11 80/10
+ 3  1/80 6/00
+ 1  412/40 5/00 2/02 103/00 145/10
+ 2  1/40 5/00
+ 1  35/11 100/10
+
+# Roll back through the pipe, drop past the ledge and cross the empty arena.
+ 1  215/10
+ 3  1/80 6/00
+ 1  440/10 1/01 290/00 85/10 65/00
+ 1  475/20
+
+# Climb through the staggered platforms to the exterior pool.
+ 1  85/20 1/80 6/00 985/20 1/01
+ 1  40/00
+ 2  1/40 5/00
+
+# Head west through the Needlers and Chute Leeches.
+10  36/21 40/20
+ 1  45/00
+
+# Climb the west wall to the bridge and jump the gap.
+ 3  1/80 6/00
+ 1  720/40 1/01 12/00
+ 2  1/40 5/00
+ 1  54/11 45/10
+
+# Head east across the bridge and enter the ruins through the west door.
+ 6  35/11 45/10
+ 1  37/11 235/10
+
+# Jump onto the western pillar and press Start to save file 1.
+ 1  47/11 40/00 25/11 60/00 22/01
+ 1  11/10 60/00 1/08 55/00

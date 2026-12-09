@@ -1,0 +1,59 @@
+# Each row repeats a sequence of frame counts / hexadecimal keypad masks.
+# A=01 B=02 Select=04 Start=08 Right=10 Left=20 Up=40 Down=80.
+
+# Cross the western bridge and engage Spider Ball along the slope.
+ 1  1/40 3/00 395/20 32/21 40/20
+ 1  32/21 300/20 3/23 18/21
+
+# Climb to the shaft entrance on the west wall.
+ 1  6/21
+ 2  3/22 14/20
+ 1  3/13 24/11
+ 2  3/22 14/20
+ 1  15/01 20/21 15/01 25/00 15/01
+ 1  20/11 80/00
+ 3  1/80 6/00
+ 1  840/20
+
+# Follow the shaft down and cross into the next shaft.
+ 1  1110/20
+
+# Follow the ceiling above the acid pools, then drop near the arena.
+ 1  1370/20 1/01 85/00 15/40
+
+# Approach the Alpha and let its evolution finish.
+ 1  60/10 1/04 107/00
+
+# Land ten missile hits and defeat the Gamma.
+ 1  7/01 3/03 16/00 20/01 3/82
+ 1  26/80 3/42 26/40 3/12 17/10
+ 1  7/11 3/13 16/10 20/01 20/21
+ 1  7/11 3/13 16/10 3/12 26/10
+ 1  3/82 17/80 3/42 26/40 3/02
+ 1  17/00
+
+# Switch back to the Ice Beam and jump across the acid pools.
+ 1  85/00 8/20 90/21 45/20 80/21
+ 1  22/20 25/00 52/21 105/20 88/21
+ 1  15/00 85/21 15/00 15/20 80/21
+ 1  12/20 20/00 88/21 15/00 1/04
+ 1  100/20
+
+# Climb out of the lower passage and ascend the main shaft in Spider Ball form.
+ 1  23/21 36/00 12/10 51/00 23/01
+ 1  23/20 12/10 39/00 30/01 18/52
+ 1  42/53 10/20 28/01 170/20
+ 3  1/80 6/00
+ 1  1340/40
+
+# Leave through the upper exit and return to the exterior of the ruins.
+ 1  1035/40 1/01 57/10 15/40
+
+# Drop to the bridge and take the west entrance.
+12  36/11 39/10
+ 1  36/11 119/10
+
+# Climb onto the western pillar and save with 31 Metroids.
+ 1  47/11 40/00 25/11 60/00 22/01
+ 1  11/10 60/00 29/11 80/00 1/08
+ 1  55/00

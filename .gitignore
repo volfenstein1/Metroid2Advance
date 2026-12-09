@@ -1,0 +1,23 @@
+# Independent upstream checkouts and local cartridge images
+/references/M2RoS/
+/references/Metroid2-Redux/
+/roms/
+*.gb
+*.gbc
+
+# Native port build products
+/gba/build/
+*.gba
+*.elf
+*.o
+/references/Metroid2-Redux-Map/
+/releases/build-48/source-and-verification.tar.gz
+
+# Emulator state, Python caches, and local tool configuration
+*.sav
+*.sram
+__pycache__/
+*.pyc
+/.agents/
+/.aws/
+/.codex/

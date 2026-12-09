@@ -1,0 +1,68 @@
+# Each row repeats a sequence of frame counts / hexadecimal keypad masks.
+# A=01 B=02 Select=04 Start=08 Right=10 Left=20 Up=40 Down=80.
+# Leave the hunting grounds pillar and reach the cleared eastern Gamma chamber.
+ 1  1/20 1/22 39/20 73/00 40/10 56/00
+ 1  23/10 56/00 40/20 88/00 12/10 23/20
+ 1  24/21 40/10 32/00 25/82 52/20 25/82
+ 1  23/10 16/12 12/10 25/82 32/00 20/40
+ 1  25/82 40/10 168/20 100/00
+
+# Bomb the floor and roll down into the passage.
+ 1  1/01 24/00 36/20 1/00 1/02 10/10
+ 1  83/00 15/20 98/00
+
+# Follow the passage east to the next shaft.
+ 1  223/10 2/00 2/40 1/00 35/11 40/10
+ 1  35/11 40/10 35/11 40/10 35/11 60/10
+ 1  28/00
+
+# Space Jump to the upper exit and enter the webbed chamber.
+ 1  39/21 9/11 18/10 24/11 24/21 21/10
+ 1  39/11 9/21 21/20 39/11 9/21 21/20
+ 1  39/21 9/11 21/10 39/21 9/11 21/10
+ 1  13/11 35/21 21/10 39/11 9/21 21/20
+ 1  13/21 35/11 21/20 48/11 21/10 24/21
+ 1  24/11 21/20 48/11 4/10
+
+# Shoot through the webs with Plasma Beam.
+ 1  24/11 10/10 3/12 11/10 3/12 11/10
+ 1  3/12 11/10 3/12 11/10 3/12 11/10
+ 1  3/12 11/10 3/12 22/10 2/42 12/40
+ 1  9/11 3/43 18/40 2/42 9/40
+
+# Select missiles and defeat the Alpha.
+ 1  3/12 11/10 1/04 1/00 10/10 2/42
+ 1  29/40 20/11 7/41 2/43 18/40 2/22
+ 1  29/20 2/42 29/40 13/21 2/23 18/20
+
+# Switch back to Plasma Beam and return through the hole to the shaft.
+ 1  90/00 1/04 1/00 150/20 50/21 60/00
+
+# Descend the shaft and take the lower passage west.
+ 1  90/00 42/10 40/00 80/20 40/00 50/20
+
+# Cross the lower corridor, then bomb the floor from below and climb through.
+ 1  315/20 1/80 1/00 1/80 20/00 1/01
+ 1  1/00 65/20 1/80 2/00 1/80 2/00
+ 1  1/80 2/00 60/20 1/02 18/20 81/00
+ 1  40/10
+
+# Return to the bottom of the hunting grounds approach shaft.
+ 1  40/20 1/01 1/40 44/20 3/00 90/20
+ 1  48/00
+
+# Space Jump up the approach shaft and enter the pillar room.
+ 1  32/21 16/11 18/10 16/11 32/21 21/20
+ 1  44/11 4/21 21/20 24/11 24/21 21/20
+ 1  44/11 4/21 21/20 32/11 16/21 21/20
+ 1  32/21 16/11 21/10 39/11 9/21 21/20
+ 1  44/11 4/21 21/20 39/11 9/21 21/20
+ 1  39/21 9/11 21/10 39/11 9/21 21/20
+ 1  32/21 16/11 21/10 32/11 16/21 21/20
+ 1  32/11 16/21 21/20 5/11 11/21 11/11
+ 1  11/21 10/11 1/10 11/20 9/10 3/11
+ 1  11/21 11/11 60/21
+
+# Climb onto the pillar and save.
+ 1  39/11 2/00 22/01 16/11 65/00 1/08
+ 1  60/00

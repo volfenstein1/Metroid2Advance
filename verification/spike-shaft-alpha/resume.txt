@@ -1,0 +1,5 @@
+# Each row repeats a sequence of frame counts / hexadecimal keypad masks.
+# A=01 B=02 Select=04 Start=08 Right=10 Left=20 Up=40 Down=80.
+
+# Fire Plasma Beam and step off the pillar after reloading file 1.
+ 1  1/10 1/12 34/10

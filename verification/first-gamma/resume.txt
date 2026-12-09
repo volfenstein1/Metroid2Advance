@@ -1,0 +1,19 @@
+# Each row repeats a sequence of frame counts / hexadecimal keypad masks.
+# A=01 B=02 Select=04 Start=08 Right=10 Left=20 Up=40 Down=80.
+
+# Leave the western pillar and enter the shaft again.
+ 1  1/40 3/00 395/20 32/21 40/20
+ 1  32/21 300/20 3/23 24/21
+ 2  3/22 14/20
+ 1  3/13 24/11
+ 2  3/22 14/20
+ 1  15/01 20/21 15/01 25/00 15/01
+ 1  20/11 80/00
+ 3  1/80 6/00
+ 1  840/20
+
+# Take the same path through the shafts and along the ceiling.
+ 1  2480/20 1/01 85/00 15/40
+
+# Cross the point that triggered the evolution and wait inside the empty arena.
+ 1  60/10 120/00

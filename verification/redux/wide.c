@@ -1,0 +1,1004 @@
+#include "../replay.h"
+
+static unsigned char cartridge[0x40000];
+static unsigned checked, spawn_left, spawn_right, drawn_left, drawn_right, farthest_shot;
+
+void load_wide_reference(const char *path) {
+    FILE *f = fopen(path, "rb");
+    if (!f || fread(cartridge, 1, sizeof cartridge, f) != sizeof cartridge)
+        fail("Could not read World room layouts");
+    fclose(f);
+}
+
+static unsigned displayed_hash(unsigned x,unsigned y,unsigned w,unsigned h) {
+    unsigned hash=2166136261u;
+    for (unsigned row=y;row<y+h;row++)
+        for (unsigned col=x;col<x+w;col++)
+            hash=(hash^(port.pixels[256*row+col]&M_COLOR_WHITE))*16777619u;
+    return hash;
+}
+
+void check_title_departure(void) {
+    unsigned logo=displayed_hash(80,34,112,48);
+    for (unsigned i=0;i<16;i++) {
+        step(&port,i==0 ? 8 : 0);
+        if (!(get(&port,0xff40,1)&128)) {
+            if (i<3) fail("Missing file setup before the title blackout");
+            return;
+        }
+        if (displayed_hash(80,34,112,48)!=logo)
+            fail("Title changed before the file-loading blackout");
+    }
+    fail("Title failed to give way to the loading screen");
+}
+
+static unsigned icon_frames, hurt_visible, hurt_blink;
+static void check_suit_hit(void) {
+    if (!get(&port,0xd04f,1) || get(&port,0xff9b,1)!=4) return;
+    unsigned visible=0;
+    for (unsigned j=0;j<40;j++) {
+        unsigned addr=0x07000000+8*j;
+        unsigned attr=port.core->busRead16(port.core,addr);
+        if ((attr&512) || (port.core->busRead16(port.core,addr+4)>>12)!=13) continue;
+        visible++;
+        if (hurt_visible) continue;
+        color_t ramp[3];
+        for (unsigned i=0;i<3;i++) {
+            unsigned c=port.core->busRead16(port.core,0x050003a2+2*i);
+            if ((c&31)==((c>>5)&31) && (c&31)==(c>>10)) fail("Samus hit shade is gray");
+            ramp[i]=mColorFrom555(c);
+        }
+        unsigned x=port.core->busRead16(port.core,addr+2)&511, y=attr&255, tones=0;
+        for (unsigned dy=0;dy<8 && y+dy<160;dy++)
+            for (unsigned dx=0;dx<8 && x+dx<240;dx++)
+                for (unsigned i=0;i<3;i++)
+                    if ((port.pixels[256*(y+dy)+x+dx]&M_COLOR_WHITE)==ramp[i]) tones|=1u<<i;
+        if (tones && (tones&(tones-1))) hurt_visible++;
+    }
+    if (!visible) hurt_blink++;
+}
+
+static uint16_t source_star[5][8];
+
+/* Capture the original title stars before gameplay takes over the display.
+   Two bits per pixel retain each glint's original three brightness levels. */
+void remember_title_stars(void) {
+    const unsigned columns[] = {0, 2, 7, 18, 12};
+    for (unsigned n=0; n<5; n++) {
+        unsigned entry=port.core->busRead16(port.core,0x0600d000+2*(32+5+columns[n]));
+        for (unsigned y=0; y<8; y++)
+            for (unsigned x=0; x<8; x++) {
+                unsigned ink=port.core->busRead8(port.core,0x06008000+64*entry+8*y+x);
+                source_star[n][y] |= ((ink-1)&3) << (2*x);
+            }
+    }
+}
+
+static void check_door_fade(void) {
+    static uint16_t normal[2][4];
+    static unsigned seen, phases[2][2], previous_palette;
+    unsigned table=get(&port,0xd80d,2), cave=table==0x5080;
+    unsigned palette=get(&port,0xff47,1), door=get(&port,0xd00e,1);
+    unsigned stable=palette==previous_palette;
+    previous_palette=palette;
+    if (frame==600 || frame==1156) {
+        for (unsigned i=0; i<4; i++)
+            normal[cave][i]=port.core->busRead16(port.core,0x05000022+2*i);
+        seen |= 1<<cave;
+    }
+    if (stable && (palette==0xe7 || palette==0xfb)) {
+        if (port.core->busRead16(port.core,0x04000008)!=0x1f03 ||
+            port.core->busRead16(port.core,0x0400000e)!=0x1b03)
+            fail("Room layers switched during a visible door fade");
+        phases[cave][!!door] |= palette==0xfb ? 1 : 2;
+    }
+    if (stable && door && (seen & (1<<cave)) && palette!=255) {
+        for (unsigned i=0; i<4; i++) {
+            unsigned shade=((palette>>(2*i))+1)&3;
+            if (port.core->busRead16(port.core,0x05000022+2*i)!=normal[cave][shade])
+                fail("Destination colors appeared on the outgoing room");
+        }
+    }
+    if (frame==1000 || frame==2720) {
+        for (unsigned y=27; y<160; y++)
+            for (unsigned x=0; x<240; x++)
+                if (port.pixels[256*y+x] & M_COLOR_WHITE)
+                    fail("Room artwork leaked through the door blackout");
+    }
+    if (frame==1156) {
+        for (unsigned i=0; i<1024; i++) {
+            unsigned tile=port.core->busRead16(port.core,0x0600d800+2*i)&1023;
+            if (tile>=401 && tile<=405) fail("Surface stars leaked into the cave");
+        }
+    }
+    if (frame==2900)
+        for (unsigned room=0; room<2; room++)
+            for (unsigned outgoing=0; outgoing<2; outgoing++)
+                if (phases[room][outgoing]!=3) fail("Missing door fade phase");
+}
+
+void check_wide_frame(void) {
+    check_suit_hit();
+    check_door_fade();
+    unsigned icon = 0x07000000+8*(80+8), mirror = 0x07000000+8*(80+17);
+    if (get(&port, 0xff9b, 1) == 4 && !get(&port, 0xd00e, 1) &&
+        port.core->busRead16(port.core, icon) == 5) {
+        unsigned tile = port.core->busRead16(port.core, icon+4) & 1023;
+        if ((tile != 0x9a && tile != 0x9b) ||
+            port.core->busRead16(port.core, icon+2) != 204 ||
+            port.core->busRead16(port.core, mirror+2) != (212 | 0x1000) ||
+            port.core->busRead16(port.core, mirror+4) != port.core->busRead16(port.core, icon+4))
+            fail("Floating HUD Metroid differs from the original mirrored tile pair");
+        icon_frames |= 1u << (tile-0x9a);
+    }
+    /* Before cave combat the shared input still follows the World camera. */
+    if (frame < 1100) {
+        equal_field(0xffca, 2);
+        equal_field(0xffc8, 2);
+    }
+    static unsigned char previous[16];
+    for (unsigned i = 0; i < 16; ++i) {
+        unsigned actor = 0xc600 + 32*i;
+        unsigned active = get(&port, actor, 1) == 0;
+        int x = (uint8_t)(get(&port, actor+2, 1) + 40);
+        if (active && !previous[i]) {
+            if (x < 16) ++spawn_left;
+            if (x >= 232) ++spawn_right;
+        }
+        previous[i] = active;
+    }
+    for (unsigned i = 0; i < 40; ++i) {
+        unsigned a = 0x07000000 + 8*i;
+        unsigned x = port.core->busRead16(port.core, a+2) & 511;
+        unsigned tile = port.core->busRead16(port.core, a+4) & 1023;
+        if (port.core->busRead16(port.core, a) & 512) continue;
+        if (tile == 0x7e && x < 240 && x > farthest_shot) farthest_shot = x;
+        /* Area enemy graphics occupy the second half of the sprite atlas. */
+        if (tile >= 0xa0 && tile < 0xf0) {
+            if (x < 8 || x > 504) ++drawn_left;
+            if (x >= 232 && x < 240) ++drawn_right;
+        }
+    }
+    if (frame % 19 || get(&port, 0xd00e, 1)) return;
+
+    int cx = get(&port, 0xffca, 2), cy = get(&port, 0xffc8, 2);
+    cx += (int8_t)(get(&port, 0xff43, 1) - (cx-80));
+    cy += (int8_t)(get(&port, 0xff42, 1) - (cy-72));
+    const unsigned char *map = cartridge + 0x4000*get(&port, 0xd058, 1);
+    unsigned flags = map[512 + ((cy >> 8) & 15)*16 + ((cx >> 8) & 15)];
+    int x0 = cx & 255, y0 = cy & 255;
+    int left = (flags & 2) && x0 < 120 ? 120-x0 : 0;
+    int right = (flags & 1) && x0 > 136 ? 376-x0 : 240;
+    if ((flags&4) && y0<80) cy+=80-y0;
+    if ((flags&8) && y0>176) cy-=y0-176;
+    for (int y = 0; y < 160; y += 8) {
+        for (int x = left; x < right; x += 8) {
+            if (x >= 34 && x < 206 && y>=16 && y<144) continue;
+            unsigned px = (cx+x-120) & 4095, py = (cy+y-80) & 4095;
+            unsigned screen = (py >> 8)*16 + (px >> 8);
+            unsigned ptr = map[2*screen] | (map[2*screen+1] << 8);
+            if (ptr < 0x4000 || ptr > 0x7f00) continue;
+            unsigned block = map[ptr-0x4000+(py&240)+((px&255)>>4)];
+            unsigned expected = get(&port, 0xda00+4*block+((py&8)>>2)+((px&8)>>3), 1);
+            unsigned addr = 2*((py&248)*4+((px&255)>>3));
+            unsigned tile = port.core->busRead16(port.core,0x0600f000+addr) & 511;
+            if (tile == 400) tile = port.core->busRead16(port.core,0x0600e000+addr);
+            if ((tile & 255) != expected) fail("Wide terrain differs from the World room layout");
+            checked++;
+        }
+    }
+}
+
+/* Seed a projectile above the ship. The caller disables terrain collision
+   to isolate the viewport limits. The game handles movement, OAM and expiry. */
+static void check_clear_shot(unsigned type, unsigned direction) {
+    unsigned x = 120, y = 33;
+    unsigned slot = port.base + 0xdd00;
+    uint8_t seed[] = {type, direction, y+8+get(&port, 0xc205, 1),
+                      x-32+get(&port, 0xc206, 1), 0, 0};
+    for (unsigned i = 0; i < sizeof seed; ++i)
+        port.core->busWrite8(port.core, slot+i, seed[i]);
+    int nearest = 240;
+    unsigned tile = type == 8 ? 0x98 : 0x7e;
+    if (direction >= 4) ++tile;
+    for (unsigned f = 0; f < 120; ++f) {
+        step(&port, 0);
+        for (unsigned i = 0; i < 40; ++i) {
+            unsigned obj = 0x07000000+8*i;
+            unsigned attr = port.core->busRead16(port.core, obj);
+            if (attr & 512 || (port.core->busRead16(port.core, obj+4) & 1023) != tile) continue;
+            int sx = port.core->busRead16(port.core, obj+2) & 511;
+            int sy = attr & 255;
+            if (sx >= 256) sx -= 512;
+            if (sy >= 192) sy -= 256;
+            int distance = direction == 1 ? 239-sx : direction == 2 ? sx+7 : direction == 4 ? sy+7 : 159-sy;
+            if (distance < nearest) nearest = distance;
+        }
+    }
+    if (nearest > 6 || get(&port, 0xdd00, 1) != 255) {
+        fprintf(stderr, "Shot type %u direction %u ended %d px from the edge\n",type,direction,nearest);
+        fail("Shot failed to reach the edge and expire");
+    }
+}
+
+static int player_aim_frame(void) {
+    for (unsigned i = 0; i < 40; ++i) {
+        unsigned obj = 0x07000000+8*i;
+        unsigned attr = port.core->busRead16(port.core, obj);
+        if (!(attr & 512) && (port.core->busRead16(port.core, obj+4) & 1023) == 512)
+            return get(&port, 0xfe02+4*i, 1);
+    }
+    return -1;
+}
+
+static void check_trigger(unsigned left, unsigned down, unsigned missile) {
+    boot_to_ship(&port);
+    step(&port, 64);
+    /* Leave room to run left before reaching the gunship wall. */
+    if (left) for (unsigned i = 0; i < 44; ++i) step(&port, 16);
+    for (unsigned i = 0; i < 12; ++i) step(&port, left ? 32 : 16);
+    for (unsigned i = 0; i < 12; ++i) step(&port, 0);
+    if (missile) {
+        step(&port, 4);
+        for (unsigned i = 0; i < 8; ++i) step(&port, 0);
+    }
+    /* Leave terrain out of this range check. Inputs, fire rate, missile
+       accounting, projectile allocation and rendering run normally. */
+    port.core->busWrite8(port.core, port.base+0xd08a, 0);
+    unsigned keys = 512 | (down ? 128 : 0);
+    for (unsigned i = 0; i < 5; ++i) step(&port, keys);
+    unsigned standing = 6*(left+2*(down+2*missile));
+    if (get(&port, 0xd020, 1) != 0 || player_aim_frame() != (int)standing)
+        fail("L did not select the standing diagonal pose");
+    unsigned slot = missile ? 0xdd20 : 0xdd00;
+    unsigned ammo = get(&port, 0xd086, 1);
+    step(&port, keys|2);
+    for (unsigned i = 0; i < 3; ++i) step(&port, keys);
+    if (get(&port, slot, 1) != missile*8 || get(&port, slot+6, 1) != 1+down)
+        fail("Incorrect diagonal shot allocation");
+    int x = get(&port, slot+3, 1), y = get(&port, slot+2, 1);
+    unsigned drawn = 0;
+    for (unsigned i = 0; i < 15; ++i) {
+        step(&port, 0);
+        for (unsigned j = 0; j < 40; ++j) {
+            unsigned obj = 0x07000000+8*j;
+            unsigned tile = port.core->busRead16(port.core, obj+4) & 1023;
+            if (!(port.core->busRead16(port.core, obj) & 512) && tile == 576+missile)
+                drawn = 1;
+        }
+    }
+    int dx = (int8_t)(get(&port, slot+3, 1)-x)*(left ? -1 : 1);
+    int dy = (int8_t)(get(&port, slot+2, 1)-y)*(down ? 1 : -1);
+    if (!drawn || dx < 3 || dy < 3 || dx-dy > 1 || dy-dx > 1 || player_aim_frame() >= 0)
+        fail("Shot failed to maintain a 45-degree trajectory after releasing L");
+    unsigned remaining = (ammo & 15) ? ammo-1 : ammo-7; /* packed BCD */
+    if (missile && get(&port, 0xd086, 1) != remaining)
+        fail("Diagonal missile ammunition differs");
+
+    unsigned run_frames = 0;
+    for (unsigned i = 0; i < 34; ++i) {
+        step(&port, keys | (left ? 32 : 16));
+        int phase = player_aim_frame() - (int)standing;
+        if (phase >= 1 && phase <= 3) run_frames |= 1u << phase;
+    }
+    if (run_frames != 14) {
+        fprintf(stderr,"left=%u down=%u missile=%u phases=%u pose=%u frame=%d\n",
+                left,down,missile,run_frames,get(&port,0xd020,1),player_aim_frame());
+        fail("Missing diagonal run animation");
+    }
+    for (unsigned i = 0; i < 7; ++i) step(&port, keys|1);
+    if (player_aim_frame() != (int)standing+4) fail("Missing airborne diagonal pose");
+}
+
+/* Equip each beam in a ship fixture and fire using normal input. Wave and
+   Spazer keep their transverse movement, Plasma keeps its three segments. */
+static void check_aim_beams(void) {
+    for (unsigned weapon = 1; weapon <= 4; ++weapon) {
+        boot_to_ship(&port);
+        step(&port, 64);
+        for (unsigned i = 0; i < 10; ++i) step(&port, 16);
+        for (unsigned i = 0; i < 10; ++i) step(&port, 0);
+        step(&port, 128);
+        for (unsigned i = 0; i < 5; ++i) step(&port, 512);
+        if (player_aim_frame() != 5) fail("Missing crouched diagonal aim");
+        port.core->busWrite8(port.core, port.base+0xd04d, weapon);
+        port.core->busWrite8(port.core, port.base+0xd055, weapon);
+        port.core->busWrite8(port.core, port.base+0xd08a, 0);
+        step(&port, 514);
+        unsigned count = weapon >= 3 ? 3 : 1;
+        int x[3], y[3];
+        for (unsigned i = 0; i < count; ++i) {
+            unsigned slot = 0xdd00+16*i;
+            if (get(&port, slot, 1) != weapon || get(&port, slot+6, 1) != 1)
+                fail("Upgraded beam lost a diagonal projectile");
+            x[i] = get(&port, slot+3, 1);
+            y[i] = get(&port, slot+2, 1);
+        }
+        for (unsigned f = 0; f < 16; ++f) step(&port, 0);
+        for (unsigned i = 0; i < count; ++i) {
+            unsigned slot = 0xdd00+16*i;
+            if ((int8_t)(get(&port, slot+3, 1)-x[i]) < 8 ||
+                (int8_t)(y[i]-get(&port, slot+2, 1)) < 8)
+                fail("Upgraded beam lost its firing angle");
+        }
+    }
+}
+
+static void hold_keys(unsigned keys, unsigned frames) {
+    for (unsigned i = 0; i < frames; ++i) step(&port, keys);
+}
+
+static unsigned map_ink(unsigned x, unsigned y) {
+    unsigned tile = (y/8)*30 + x/8;
+    unsigned row = port.core->busRead32(port.core, 0x06008000 + 32*tile + 4*(y%8));
+    return (row >> (4*(x%8))) & 15;
+}
+
+/* Compare the static header, legend and footer on every displayed frame,
+   including frames spent drawing while a direction or trigger is held. */
+static unsigned map_chrome_hash(void) {
+    unsigned hash = 2166136261u;
+    for (unsigned y = 0; y < 160; y++)
+        for (unsigned x = 0; x < 240; x++)
+            if ((y < 20 && (x < 84 || x >= 145)) || (x >= 146 && y >= 24 && y < 98) || y >= 143)
+                hash = (hash ^ port.pixels[256*y+x])*16777619u;
+    return hash;
+}
+
+/* Read the digits back from the displayed map tile data. */
+static void expect_map_digit(unsigned x, unsigned y, unsigned digit, unsigned ink) {
+    static const unsigned char glyphs[][5]={
+        {62,81,73,69,62},{0,66,127,64,0},{66,97,81,73,70},{34,65,73,73,54},
+        {24,20,18,127,16},{39,69,69,69,57},{60,74,73,73,48},{1,113,9,5,3},
+        {54,73,73,73,54},{6,73,73,41,30}
+    };
+    for (unsigned col=0;col<5;col++) for (unsigned row=0;row<7;row++)
+        if ((map_ink(x+col,y+row)==ink)!=((glyphs[digit][col]>>row)&1))
+            fail("Incorrect time or pickup count on the pause map");
+}
+
+/* Inspect every scanout, including the ones spent drawing the next page. */
+static void check_page_flip(unsigned key,unsigned x,unsigned y,unsigned w,unsigned h) {
+    unsigned before=displayed_hash(x,y,w,h), frames[10];
+    for (unsigned i=0;i<10;i++) {
+        step(&port,i==0 ? key : 0);
+        frames[i]=displayed_hash(x,y,w,h);
+    }
+    unsigned after=frames[9];
+    if (after==before) fail("Pause page did not change");
+    unsigned switched=0;
+    for (unsigned i=0;i<10;i++) {
+        if (frames[i]==after) switched=1;
+        else if (switched || frames[i]!=before) fail("Split or flickering pause page");
+    }
+}
+
+static void check_map_controls(void) {
+    boot_to_ship(&port);
+    hold_keys(0, 25);
+    color_t sky[48][60];
+    for (unsigned y=0; y<48; y++)
+        for (unsigned x=0; x<60; x++)
+            sky[y][x]=port.pixels[256*(22+y)+178+x];
+    /* Include Samus at the floor-clamped camera offset and the old
+       cartridge HUD area. Both must stay in place until the map is ready. */
+    check_page_flip(8,0,28,240,132);
+    if (get(&port, 0xff9b, 1) != 8 || port.core->busRead16(port.core, 0x04000000) != 256)
+        fail("Start did not open the map at the ship");
+    /* Match the surveyed screen to World blocks and the live tile definitions.
+       Check every pixel outside it for leaks from terrain or spawn markers. */
+    unsigned bank=get(&port,0xd058,1);
+    unsigned sx=(get(&port,0xffc2,1)+8)&255, sy=(get(&port,0xffc0,1)+10)&255;
+    unsigned ship=(get(&port,0xffc1,1)&15)*16+(get(&port,0xffc3,1)&15);
+    const uint8_t *layout=cartridge+bank*0x4000;
+    unsigned ptr=layout[ship*2] | layout[ship*2+1]<<8;
+    unsigned solid=get(&port,0xd056,1);
+    for (unsigned y=25;y<137;y++) for (unsigned x=10;x<122;x++) {
+        unsigned ink=map_ink(x,y);
+        if (x>=50 && x<82 && y>=65 && y<97) {
+            unsigned col=x-50, row=y-65;
+            unsigned block=layout[ptr-0x4000+16*(row/2)+col/2];
+            unsigned tile=get(&port,0xda00+4*block+2*(row&1)+(col&1),1);
+            int dx=(int)col-(int)(sx/8), dy=(int)row-(int)(sy/8);
+            unsigned marker=abs(dx)<=1 && abs(dy)<=1 && (dx || dy);
+            if (ink!=(marker ? 7 : tile<solid ? 12 : 4)) fail("Incorrect landing room terrain");
+        } else if (ink!=1 && ink!=2 && ink!=6) fail("Local map revealed an unvisited screen");
+    }
+    expect_map_digit(216,23,0,7);
+    expect_map_digit(216,33,0,7);
+    hold_keys(2,3); hold_keys(0,8);
+    if (map_ink(154,45)!=12) fail("Empty upgrade list missing");
+    hold_keys(2,3); hold_keys(0,8);
+    hold_keys(1,3); hold_keys(0,5);
+    unsigned x = 10 + 7*(get(&port, 0xffc3, 1)&15);
+    unsigned y = 25 + 7*(get(&port, 0xffc1, 1)&15);
+    for (unsigned row=0;row<16;row++) for (unsigned col=0;col<16;col++) {
+        unsigned px=10+7*col, py=25+7*row;
+        if ((px!=x || py!=y) && map_ink(px+3,py+3)!=1)
+            fail("Sector map revealed an unvisited block or marker");
+    }
+    if (map_ink(x, y) != 7 || map_ink(x-1, y-1) != 6) fail("Missing Samus or map cursor");
+    hold_keys(16, 3);
+    hold_keys(0, 4);
+    if (map_ink(x+6, y-1) != 6 || map_ink(x-1, y-1) == 6) fail("Map cursor did not move");
+    hold_keys(256, 3);
+    hold_keys(0, 4);
+    if (map_ink(x, y) == 7) fail("R did not advance sector");
+    hold_keys(512, 3);
+    hold_keys(0, 4);
+    if (map_ink(x, y) != 7) fail("L did not restore sector");
+    unsigned stable = map_chrome_hash();
+    const unsigned navigation[] = {16, 0, 256, 0, 512, 0, 32, 0};
+    for (unsigned i = 0; i < sizeof navigation / sizeof navigation[0]; i++) {
+        for (unsigned j = 0; j < 14; j++) {
+            step(&port, navigation[i]);
+            if (map_chrome_hash() != stable) fail("Pause map flickered during navigation");
+        }
+    }
+    hold_keys(8, 3);
+    hold_keys(0, 5);
+    if (get(&port, 0xff9b, 1) != 4 || port.core->busRead16(port.core, 0x04000000) == 256)
+        fail("Start did not resume gameplay");
+    for (unsigned y=0; y<48; y++)
+        for (unsigned x=0; x<60; x++)
+            if (sky[y][x]!=port.pixels[256*(22+y)+178+x])
+                fail("Landing sky changed across map open and resume");
+
+    step(&port, 64);
+    hold_keys(16, 25);
+    hold_keys(0, 8);
+    port.core->busWrite8(port.core, port.base+0xd04d, 1);
+    port.core->busWrite8(port.core, port.base+0xd055, 1);
+    unsigned ammo = get(&port, 0xd086, 1);
+    hold_keys(256|512|2, 4);
+    if (get(&port, 0xd04d, 1) != 8 || get(&port, 0xdd20, 1) != 8 ||
+        get(&port, 0xdd26, 1) != 1 || get(&port, 0xd086, 1) != (ammo&15 ? ammo-1 : ammo-7))
+        fail("R+L+B did not fire a diagonal missile");
+    hold_keys(0, 3);
+    if (get(&port, 0xd04d, 1) != 1) fail("Releasing R did not restore Ice Beam");
+    step(&port, 4);
+    hold_keys(256, 3);
+    hold_keys(0, 3);
+    if (get(&port, 0xd04d, 1) != 8) fail("Releasing R changed a latched missile selection");
+
+    /* Invoke the normal save mode and inspect the native-only battery extension. */
+    port.core->busWrite8(port.core, port.base+0xff9b, 9);
+    hold_keys(0, 8);
+    unsigned battery = 0x0e002000;
+    unsigned cell = ((y-25)/7)*16 + (x-10)/7;
+    unsigned sector = get(&port, 0xd058, 1)-9;
+    unsigned visited = battery+4+sector*32+cell/8;
+    if (port.core->busRead8(port.core, battery) != 'M' ||
+        !(port.core->busRead8(port.core, visited) & (1u<<(cell%8))) ||
+        port.core->busRead8(port.core, battery+256) == 'M')
+        fail("Survey did not save to the selected file");
+    /* An isolated visited screen in the saved sector must survive a cold boot. */
+    port.core->busWrite8(port.core, battery+4+sector*32, 1);
+    port.core->busWrite8(port.core, battery+4, 6); /* sector 1 tanks at 01 and 02 */
+    port.core->busWrite8(port.core,battery+4+32+0x17/8,1u<<(0x17%8));
+    port.core->busWrite8(port.core,0x0e00002b,0x48); /* in-game minutes */
+    port.core->busWrite8(port.core,0x0e00002c,0x12); /* in-game hours */
+    port.core->busWrite8(port.core,0x0e00112c,2); /* two missile rooms share this pickup */
+    boot_to_game(&port, false);
+    port.core->busWrite8(port.core, port.base+0xc900+0x67-64, 2);
+    port.core->busWrite8(port.core, port.base+0xc940, 2); /* sector 2 Metroid */
+    hold_keys(8, 4);
+    hold_keys(0, 6);
+    hold_keys(1,3); hold_keys(0,5);
+    expect_map_digit(205,7,1,8); expect_map_digit(211,7,2,8);
+    expect_map_digit(223,7,4,8); expect_map_digit(229,7,8,8);
+    expect_map_digit(216,23,1,7); expect_map_digit(228,23,6,7);
+    expect_map_digit(216,33,1,7); expect_map_digit(228,33,2,7); expect_map_digit(234,33,2,7);
+    if (get(&port, 0xff9b, 1) != 8 || map_ink(13, 28) != 4)
+        fail("Cold boot did not restore exploration");
+    hold_keys(256, 4);
+    hold_keys(0, 5);
+    if (map_ink(20, 26) != 8 || map_ink(27, 28) != 10)
+        fail("Missing unclaimed or collected item marker");
+    hold_keys(256, 4);
+    hold_keys(0, 5);
+    if (map_ink(60, 33) != 9) fail("Missing defeated Metroid marker");
+    puts("Map controls, three marker types and survey persistence passed. R restored the equipped beam.");
+}
+
+/* Track the original vegetation beside the ship as the camera moves. */
+static void align_landing_animation(void) {
+    for (unsigned i=0;i<180;i++) {
+        if ((get(&port,0xff97,1)&127)==6) return;
+        step(&port,0);
+    }
+    fail("Landing animation clock stopped");
+}
+
+static void check_landing_parallax(void) {
+    boot_to_ship(&port);
+    step(&port, 64);
+    step(&port, 16);
+    /* Compare the two camera positions at the same ambient animation phase. */
+    align_landing_animation();
+    unsigned start = get(&port, 0xffca, 2);
+    color_t grass[24][32], sky[73][50];
+    unsigned lit = 0, plant_tiles = 0, stars = 0;
+    for (unsigned n=0; n<5; n++) {
+        for (unsigned y=0; y<8; y++) {
+            unsigned row=port.core->busRead32(port.core,0x06000000+32*(401+n)+4*y);
+            for (unsigned x=0; x<8; x++) {
+                unsigned shade=(source_star[n][y]>>(2*x))&3;
+                if (((row>>(4*x))&15)!=(shade ? shade+1 : 0))
+                    fail("Landing star differs from original title artwork");
+            }
+        }
+    }
+    for (unsigned y=36; y<102; y++)
+        for (unsigned x=175; x<240; x++)
+            stars += !!(port.pixels[256*y+x] & M_COLOR_WHITE);
+    for (unsigned y=0; y<73; y++)
+        for (unsigned x=0; x<50; x++)
+            sky[y][x]=port.pixels[256*(36+y)+185+x] & M_COLOR_WHITE;
+    if (stars<4) fail("Stars missing from the rendered landing sky");
+    unsigned ground=0;
+    for (unsigned x=0;x<240;x++)
+        ground+=!!(port.pixels[256*159+x]&M_COLOR_WHITE);
+    if (ground<80) fail("Missing landing terrain on the bottom scanline");
+    color_t leaves[3];
+    for (unsigned i=0; i<3; i++)
+        leaves[i]=mColorFrom555(port.core->busRead16(port.core,0x05000000+32*3+2*(i+2)));
+    for (unsigned y=0; y<24; y++)
+        for (unsigned x=0; x<32; x++) {
+            color_t pixel=port.pixels[256*(120+y)+204+x] & M_COLOR_WHITE;
+            grass[y][x]=(pixel==leaves[0] || pixel==leaves[1] || pixel==leaves[2]) ? pixel : 0;
+            lit += grass[y][x] != 0;
+        }
+    for (unsigned i=0; i<1024; i++) {
+        unsigned tile = port.core->busRead16(port.core,0x0600d800+2*i)&1023;
+        if (tile && (tile < 400 || tile > 405)) fail("Unexpected far sky tile");
+        unsigned mid=port.core->busRead16(port.core,0x06003800+2*i)&1023;
+        if (mid==0xe4 || mid==0xe5) plant_tiles++;
+        else if (mid!=400) fail("Unexpected vegetation tile");
+    }
+    if (!lit || !plant_tiles) fail("Missing original landing vegetation");
+    /* The HUD and native room must both retain their opaque blank tile.
+       The combined foreground resolves the border before opening the sky. */
+    if (port.core->busRead32(port.core,0x06000000+255*32) != 0x11111111 ||
+        (port.core->busRead16(port.core,0x0400000a)>>8) != 29)
+        fail("Parallax overwrote the cartridge window or blank terrain graphics");
+    unsigned border = 0;
+    while (border < 1024 &&
+           (port.core->busRead16(port.core,0x0600f000+2*border) & 1023) != 255)
+        border++;
+    if (border == 1024) fail("Missing open terrain on the ship border");
+    unsigned stale_addr = 0x0600e000 + 2*border;
+    unsigned old_entry = port.core->busRead16(port.core,stale_addr);
+    /* Seed a stale wall in the source ring underneath an empty border cell.
+       Both displayed foregrounds must select the corrected copy. */
+    port.core->busWrite16(port.core,stale_addr,0x101);
+    step(&port,0);
+    if ((port.core->busRead16(port.core,0x04000008)>>8) != 31 ||
+        (port.core->busRead16(port.core,0x0400000c)>>8) != 7 ||
+        port.core->busRead16(port.core,0x0600f800+2*border) != 400)
+        fail("A retired terrain column leaked through open sky");
+    port.core->busWrite16(port.core,stale_addr,old_entry);
+    hold_keys(16, 54);
+    align_landing_animation();
+    unsigned delta = get(&port, 0xffca, 2)-start;
+    if (delta < 100 || port.core->busRead16(port.core, 0x0400000e) != 0x1b03)
+        fail("Landing parallax did not follow the camera");
+    /* The initial camera can be on either phase of the two-pixel step. */
+    unsigned best = 0;
+    for (unsigned phase=0; phase<2; phase++) {
+        unsigned shift=(delta+phase)/2, matched=0;
+        for (unsigned y=0; y<24; y++)
+            for (unsigned x=0; x<32; x++)
+                if (grass[y][x])
+                    matched += grass[y][x] ==
+                        (port.pixels[256*(120+y)+204+x-shift] & M_COLOR_WHITE);
+        if (matched > best) best = matched;
+    }
+    if (lit<200 || best!=lit) fail("Original landing vegetation did not scroll at half speed");
+    best=0;
+    for (unsigned phase=0; phase<4; phase++) {
+        unsigned shift=(delta+phase)/4, matched=0;
+        for (unsigned y=0; y<73; y++)
+            for (unsigned x=0; x<50; x++)
+                matched += sky[y][x]==(port.pixels[256*(36+y)+185+x-shift]&M_COLOR_WHITE);
+        if (matched>best) best=matched;
+    }
+    if (best!=73*50) fail("Stars did not scroll independently at quarter speed");
+}
+/* Start both cores at a visible lab warp. The horizontal door rebases the
+   bank, and the shaft rebases both screen coordinates as well. */
+static void check_scrolling_door(unsigned vertical) {
+    unsigned char battery[32768];
+    const unsigned char header[]={
+        1,0x23,0x45,0x67,0x89,0xab,0xcd,0xef, 0x84,1,0xd7,0,0x95,1,0xb0,0,
+        0xbc,0x59,8,0xbc,0x71,0x80,0x4c,0x80,0x40,13,0x75,0x75,0x75,0x6d,1,4,
+        0x63,2,0x80,0,7,0,1,6,8,1,8,0x42,2,1
+    };
+    memset(battery,255,sizeof battery);
+    memcpy(battery,header,sizeof header);
+    if (vertical) {
+        const unsigned char shaft[]={246,2,128,1,184,2,128,1};
+        memcpy(battery+8,shaft,sizeof shaft);
+    }
+    struct game *games[]={&world,&port};
+    for (unsigned i=0;i<2;i++) {
+        struct game *g=games[i];
+        if (!g->core->loadSave(g->core,VFileMemChunk(battery,i?32768:8192)))
+            fail("Could not mount scrolling door fixture");
+        boot_to_game(g,true);
+    }
+    unsigned seen=0, both_edges=0, visible_bottom=0;
+    for (unsigned i=0;i<75;i++) {
+        both(vertical ? 0 : 16);
+        equal_field(0xd00e,1);
+        equal_field(0xffca,2);
+        equal_field(0xffc8,2);
+        if (!get(&world,0xd00e,1)) continue;
+        seen++;
+        for (unsigned x=0;x<240;x++)
+            if (port.pixels[256*159+x]&M_COLOR_WHITE) {visible_bottom++;break;}
+        if (port.core->busRead16(port.core,0x04000008)!=0x1f03)
+            fail("Scrolling door dropped the wide foreground");
+        unsigned left=0,right=0;
+        for (unsigned y=30;y<135;y++) for (unsigned x=0;x<32;x++) {
+            left+=!!(port.pixels[256*y+x]&M_COLOR_WHITE);
+            right+=!!(port.pixels[256*y+208+x]&M_COLOR_WHITE);
+        }
+        if (left>100 && right>100) both_edges++;
+    }
+    if (seen<32 || both_edges<8 || visible_bottom<8 || get(&world,0xd00e,1))
+        fail("Missing full-width terrain during the door crossing");
+}
+static const unsigned char ruins_save_header[] = {
+        1,0x23,0x45,0x67,0x89,0xab,0xcd,0xef,0xa8,2,0x70,2,0xa0,2,0x80,2,
+        0x20,0x6d,8,0xbc,0x69,0xbc,0x57,0x80,0x47,9,0x5c,0x54,0x64,0x69,
+        4,5,0x83,4,0x80,0,0x36,0,1,2,8,0x20,3,3,2,0x12
+    };
+
+static void press_pause_key(unsigned key) {
+    hold_keys(key,3);
+    hold_keys(0,8);
+}
+
+static void check_suit_screen(void) {
+    unsigned char battery[32768];
+    memset(battery,255,sizeof battery);
+    memcpy(battery,ruins_save_header,sizeof ruins_save_header);
+    /* Legacy survey records Ice and Wave visits; the file carries Plasma. */
+    memset(battery+0x2000,0,256);
+    memcpy(battery+0x2000,"M2",2);
+    battery[0x2002]=2;
+    battery[0x2004+7*32]=3;
+    const unsigned tank_flags[]={0x1027,0x1122,0x1137,0x1164,0x116a,
+                                 0x1025,0x1026,0x1021,0x1022,0x112c};
+    for (unsigned i=0;i<sizeof tank_flags/sizeof *tank_flags;i++) battery[tank_flags[i]]=2;
+    memcpy(battery+64,ruins_save_header,sizeof ruins_save_header);
+    battery[64+0x1d]=0x7f; /* All seven gear bits and all permanent pickup flags. */
+    memset(battery+0x1200,2,7*64);
+    battery[64+0x1e]=3; /* File 2 carries only Spazer and has no survey. */
+    if (!port.core->loadSave(port.core,VFileMemChunk(battery,sizeof battery)))
+        fail("Could not mount suit inventory");
+    boot_to_game(&port,false);
+    hold_keys(0,20);
+    check_page_flip(8,0,20,60,117);
+    expect_map_digit(216,23,5,7); expect_map_digit(228,23,6,7);
+    expect_map_digit(216,33,5,7); /* The shared expansion counts once. */
+    expect_map_digit(228,33,2,7); expect_map_digit(234,33,2,7);
+    check_page_flip(2,0,0,240,160);
+    if (get(&port,0xff9b,1)!=8 || map_ink(72,111)!=8)
+        fail("Suit page did not mark the equipped Plasma Beam");
+    for (unsigned y=28;y<35;y++) for (unsigned x=212;x<238;x++)
+        if (map_ink(x,y)!=1) fail("Unexpected counter beside Upgrades");
+    for (unsigned y=101;y<142;y++) for (unsigned x=154;x<238;x++)
+        if (map_ink(x,y)!=1) fail("Unexpected content below collected gear");
+    if(map_ink(154,45)!=7 || map_ink(154,87)!=7)
+        fail("Collected upgrade list did not show four rows");
+    press_pause_key(64); /* Spazer is locked. */
+    if (map_ink(72,111)!=8 || map_ink(72,95)==8) fail("Equipped tick followed cursor onto locked beam");
+    press_pause_key(1);
+    if (get(&port,0xd055,1)!=4) fail("Uncollected Spazer was equipped");
+    press_pause_key(64);
+    press_pause_key(1);
+    if (get(&port,0xd055,1)!=2 || map_ink(72,79)!=8 || map_ink(72,111)==8) fail("Wave Beam or its equipped tick was lost");
+    step(&port,64);
+    step(&port,1); /* Tap equip on the frame immediately after moving to Ice. */
+    hold_keys(0,8);
+    if (get(&port,0xd04d,1)!=1 || map_ink(72,63)!=8)
+        fail("Ice Beam was not equipped");
+    for(unsigned i=0;i<32;i++)
+        if(get(&port,0x87e0+i,1)!=cartridge[6*0x4000+0x40+i])
+            fail("Equipped Ice Beam graphics differ");
+    press_pause_key(2); /* Return to the same map, then directly resume from suit. */
+    if (map_ink(72,63)==8) fail("Suit page did not return to map");
+    press_pause_key(2);
+    press_pause_key(8);
+    hold_keys(2,2);
+    if (get(&port,0xdd20,1)!=1 && get(&port,0xdd10,1)!=1 && get(&port,0xdd00,1)!=1)
+        fail("Equipped Ice Beam did not fire");
+    hold_keys(256,4);
+    if(get(&port,0xd04d,1)!=8) fail("Missile override failed");
+    hold_keys(0,4);
+    if(get(&port,0xd04d,1)!=1) fail("Missile release lost equipped beam");
+    port.core->busWrite8(port.core,port.base+0xff9b,9);
+    hold_keys(0,12);
+    if(port.core->busRead8(port.core,0x0e002003)!=23)
+        fail("Saved beam collection differs");
+    boot_to_game(&port,false);
+    if(get(&port,0xd055,1)!=1) fail("Equipped beam did not survive reload");
+    hold_keys(0,20);
+    press_pause_key(8); press_pause_key(2);
+    press_pause_key(64); press_pause_key(1);
+    if(get(&port,0xd04d,1)!=0) fail("Power Beam could not be restored");
+    press_pause_key(64); press_pause_key(1);
+    if(get(&port,0xd04d,1)!=4) fail("Previous Plasma Beam was lost on reload");
+    port.core->reset(port.core);
+    for (unsigned i=0;i<600;i++) {
+        step(&port,0);
+        if(get(&port,0xff9b,1)==1 && get(&port,0xff97,1)==166) break;
+    }
+    press_pause_key(16); press_pause_key(8);
+    for (unsigned i=0;i<600 && get(&port,0xff9b,1)!=4;i++) step(&port,0);
+    hold_keys(0,20);
+    if(get(&port,0xd0a3,1)!=1 || get(&port,0xd055,1)!=3) fail("File 2 did not load");
+    press_pause_key(8);
+    expect_map_digit(216,23,6,7);
+    expect_map_digit(210,33,2,7); expect_map_digit(216,33,2,7);
+    press_pause_key(2);
+    press_pause_key(128); press_pause_key(1);
+    if(map_ink(154,129)!=7) fail("Final upgrade row missing");
+    if(get(&port,0xd055,1)!=3) fail("File 2 inherited File 1 Plasma");
+    press_pause_key(128); press_pause_key(1);
+    if(get(&port,0xd055,1)!=0) fail("File 2 Power selection failed");
+    press_pause_key(64); press_pause_key(64); press_pause_key(1);
+    if(get(&port,0xd055,1)!=3) fail("File 2 lost its legacy Spazer");
+    puts("Suit screen, all five beam selections, firing, missile override and separate save inventories passed.");
+}
+
+/* Start at 483 energy on an older five-tank file. Leave one pickup
+   available on the first boot, then exercise the fully collected legacy file. */
+static void check_sixth_tank(void) {
+    unsigned char battery[32768];
+    const unsigned flags[] = {0x1027,0x1122,0x1137,0x1164,0x116a,0x1020};
+    memset(battery,255,sizeof battery);
+    memcpy(battery,ruins_save_header,sizeof ruins_save_header);
+    for (unsigned i=0;i<5;i++) battery[flags[i]]=2;
+    if (!port.core->loadSave(port.core,VFileMemChunk(battery,sizeof battery)))
+        fail("Could not mount five-tank save");
+    boot_to_game(&port,false);
+    if (get(&port,0xd050,1)!=5) fail("Uncollected sixth tank was granted");
+    /* Enter the normal item handler with the event posted by a tank actor. */
+    port.core->busWrite8(port.core,port.base+0xd06c,12);
+    hold_keys(0,20);
+    if (get(&port,0xd050,1)!=6 || get(&port,0xd052,1)!=6 || get(&port,0xd051,1)!=0x99)
+        fail("Sixth tank did not refill to 699 energy");
+
+    battery[flags[5]]=2;
+    if (!port.core->loadSave(port.core,VFileMemChunk(battery,sizeof battery)))
+        fail("Could not mount legacy six-pickup save");
+    port.core->reset(port.core);
+    for (unsigned i=0;i<600;i++) {
+        step(&port,0);
+        if (get(&port,0xff9b,1)==1 && get(&port,0xff97,1)==166) break;
+    }
+    const unsigned sixth_obj=0x07000000+8*96;
+    if (port.core->busRead16(port.core,sixth_obj)!=110 ||
+        port.core->busRead16(port.core,sixth_obj+4)!=415)
+        fail("File selection did not show the sixth empty tank");
+    boot_to_game(&port,false);
+    hold_keys(0,12);
+    if (get(&port,0xd050,1)!=6 || get(&port,0xd052,1)!=4 || get(&port,0xd051,1)!=0x83 ||
+        port.core->busRead16(port.core,sixth_obj)!=2 || port.core->busRead16(port.core,sixth_obj+4)!=415)
+        fail("Legacy tank capacity, current energy or HUD was incorrect");
+    port.core->busWrite8(port.core,port.base+0xff9b,9);
+    hold_keys(0,8);
+    if (port.core->busRead8(port.core,0x0e00001f)!=6)
+        fail("Restored capacity was not saved");
+    boot_to_game(&port,false);
+    if (get(&port,0xd050,1)!=6) fail("Saved sixth tank did not survive reset");
+    puts("Sixth pickup, legacy save recovery, both tank displays and cold reload passed.");
+}
+/* Load just above the shaft and enter the actual Queen fight by falling. */
+static void check_queen_pause(void) {
+    unsigned char battery[32768];
+    const unsigned char header[] = {
+        1,0x23,0x45,0x67,0x89,0xab,0xcd,0xef,0xa7,1,0xe0,3,0xc0,1,0xb0,3,
+        0xbc,0x59,8,0xbc,0x71,0x80,0x4c,0x80,0x40,14,0x75,0x75,0x75,0x6d,
+        1,4,0x63,2,0x80,0,7,0,1,6,8,1,8,0x42,2,1
+    };
+    memset(battery,255,sizeof battery);
+    memcpy(battery,header,sizeof header);
+    if (!port.core->loadSave(port.core,VFileMemChunk(battery,sizeof battery)))
+        fail("Could not mount Queen entrance fixture");
+    boot_to_game(&port,false);
+    hold_keys(0,320);
+    if (get(&port,0xd08b,1)!=0x11 || get(&port,0xd00e,1))
+        fail("Did not enter the Queen fight");
+
+    /* Include health, attack state, head position, foot animation and Samus. */
+    const unsigned fields[]={0xc3d3,0xc3c3,0xc3cf,0xc3a8,0xc3a9,0xc3c8,0xc3c9,
+                             0xd020,0xd051,0xd052,0xffc2,0xffc3,0xffc0,0xffc1};
+    unsigned char paused[sizeof fields/sizeof *fields];
+    hold_keys(8,12);
+    if (get(&port,0xff9b,1)!=8 || port.core->busRead16(port.core,0x04000000)!=0x0100)
+        fail("Start did not open the map in the Queen fight");
+    for (unsigned i=0;i<sizeof paused;i++) paused[i]=get(&port,fields[i],1);
+    unsigned chrome=map_chrome_hash();
+    for (unsigned t=0;t<90;t++) {
+        step(&port,t<15 ? 8 : t<40 ? 16 : 0);
+        if (get(&port,0xff9b,1)!=8 || map_chrome_hash()!=chrome)
+            fail("Queen pause map closed or flickered");
+        for (unsigned i=0;i<sizeof paused;i++)
+            if (get(&port,fields[i],1)!=paused[i]) fail("Fight advanced on the pause map");
+    }
+    hold_keys(8,4);
+    hold_keys(0,45);
+    if (get(&port,0xff9b,1)!=4 || get(&port,0xd08b,1)!=0x11 ||
+        port.core->busRead16(port.core,0x04000000)==0x0100 ||
+        get(&port,0xc3a8,1)==paused[3] || get(&port,0xc3d3,1)!=paused[0])
+        fail("Queen did not resume her attack after closing the map");
+    /* Queen graphics extend 16 tiles beyond the usual enemy sheet. */
+    const unsigned char queen_tail[]={5,5,3,3,3,3,3,3,3,3,4,4,3,3,3,2};
+    unsigned seen=0;
+    for (unsigned t=0;t<270;t++) {
+        step(&port,0);
+        for (unsigned j=0;j<40;j++) {
+            unsigned addr=0x07000000+8*j;
+            if (port.core->busRead16(port.core,addr)&512) continue;
+            unsigned attr=port.core->busRead16(port.core,addr+4), tile=attr&1023;
+            if (tile<0xf0 || tile>0xff) continue;
+            if (((attr>>12)&7)!=queen_tail[tile-0xf0]) fail("Queen sprite used an item palette");
+            seen|=1u<<(tile-0xf0);
+        }
+    }
+    if ((seen&3)!=3) fail("Missing both halves of the Queen attack sprite");
+    puts("Queen pause, attack animation and sprite palettes passed.");
+}
+/* The Tower pillar checkpoint, with six tanks, seven energy and no missiles. */
+static void check_platform_recharge(const char *rom) {
+    unsigned char battery[32768];
+    const unsigned char header[] = {
+        1,0x23,0x45,0x67,0x89,0xab,0xcd,0xef,0x6c,10,0x8b,10,0x8d,10,0x7b,10,
+        0x20,0x6d,7,0,0x48,0x80,0x4a,0x80,0x42,14,0x5e,0x54,0x5e,0x6d,4,6,
+        7,0,0x50,1,0,0,0,2,8,0x16,3,0x19,2,8
+    };
+    memset(battery,255,sizeof battery);
+    memcpy(battery,header,sizeof header);
+    if (!port.core->loadSave(port.core,VFileMemChunk(battery,sizeof battery)))
+        fail("Could not mount Tower pillar fixture");
+    boot_to_game(&port,false);
+    hold_keys(0,25);
+    if (!get(&port,0xd07d,1) || get(&port,0xd051,2)!=7 || get(&port,0xd053,2)!=0)
+        fail("Tower pillar did not wait for Start");
+
+    unsigned wall=displayed_hash(0,32,120,106);
+    const unsigned ring=0x07000000+8*98;
+    step(&port,8);
+    unsigned phases=0, visible=0, first_y=0, last_y=0;
+    for (unsigned i=0;i<50;i++) {
+        step(&port,0);
+        if (displayed_hash(0,32,120,106)!=wall)
+            fail("Stationary room scenery changed when saving");
+        unsigned attr=port.core->busRead16(port.core,ring);
+        if (attr&512) continue;
+        unsigned y=attr&255, x=port.core->busRead16(port.core,ring+2)&511;
+        unsigned tile=port.core->busRead16(port.core,ring+4)&1023;
+        if (tile!=416 && tile!=420 && tile!=424) fail("Unexpected recharge artwork");
+        if (!phases) first_y=y;
+        phases|=1u<<((tile-416)/4);
+        last_y=y;
+        color_t mint=mColorFrom555(0x5be7);
+        for (unsigned row=y;row<y+8 && row<160;row++)
+            for (unsigned col=x;col<x+32 && col<240;col++)
+                visible+=(port.pixels[256*row+col]&M_COLOR_WHITE)==mint;
+    }
+    if (phases!=7 || first_y<last_y+30 || !visible || !(port.core->busRead16(port.core,ring)&512))
+        fail("Missing visible recharge sweep or animation end");
+    if (get(&port,0xd051,2)!=0x699 || get(&port,0xd053,2)!=0x150 ||
+        get(&port,0xd084,2)!=0x699 || get(&port,0xd086,2)!=0x150)
+        fail("Tower save did not fill inventory and HUD to capacity");
+
+    void *saved=NULL;
+    size_t size=port.core->savedataClone(port.core,&saved);
+    if (size!=sizeof battery || !saved) fail("Could not clone pillar save");
+    stop(&port);
+    start(&port,rom,1);
+    if (!port.core->loadSave(port.core,VFileMemChunk(saved,size))) fail("Could not reopen pillar save");
+    free(saved);
+    boot_to_game(&port,false);
+    if (get(&port,0xffc2,2)!=0xa8b || get(&port,0xffc0,2)!=0xa6c ||
+        get(&port,0xd051,2)!=0x699 || get(&port,0xd053,2)!=0x150)
+        fail("Pillar location or refilled inventory lost on cold boot");
+    puts("Pillar Start, recharge animation, full HUD and SRAM cold boot passed.");
+}
+
+static void check_death_view(void) {
+    /* Let World handle the death animation from its first tick in the Tower. */
+    hold_keys(0,20);
+    unsigned wall=displayed_hash(0,32,32,100);
+    port.core->busWrite8(port.core,port.base+0xd059,32);
+    port.core->busWrite8(port.core,port.base+0xd063,1);
+    port.core->busWrite8(port.core,port.base+0xff9b,6);
+    for (unsigned i=0;i<240;i++) {
+        step(&port,0);
+        if (!(get(&port,0xff40,1)&128)) {
+            if (i<120) fail("Game Over loaded before the suit dissolve finished");
+            return;
+        }
+        if (displayed_hash(0,32,32,100)!=wall) fail("Room margin changed during death");
+    }
+    fail("Death animation did not reach the Game Over transfer");
+}
+
+static void check_ending(void) {
+    /* Enter the real credits loader with a two-hour completion time. */
+    boot_to_game(&port,false);
+    port.core->busWrite8(port.core,port.base+0xd099,2);
+    port.core->busWrite8(port.core,port.base+0xd066,0);
+    port.core->busWrite8(port.core,port.base+0xff9b,0x12);
+    hold_keys(0,8100);
+    if (get(&port,0xff9b,1)!=0x13 || get(&port,0xd097,1)!=0x15)
+        fail("Credits failed to reach the final suitless pose");
+    /* Screen pixels sampled from the same pose on the Redux GBC core,
+       translated by the 40,8 display offset. */
+    const unsigned sample[][3]={
+        {167,57,0x119c}, {167,60,0x2dd9}, {167,61,0x4eff},
+        {157,90,0x0405}, {158,90,0x4eff}, {159,90,0x2dd9}
+    };
+    for (unsigned i=0;i<sizeof sample/sizeof *sample;i++)
+        if ((port.pixels[256*sample[i][1]+sample[i][0]]&M_COLOR_WHITE)!=mColorFrom555(sample[i][2]))
+            fail("Ending Samus colors differ from the Redux pose");
+    unsigned green=0;
+    for (unsigned y=128;y<136;y++)
+        for (unsigned x=97;x<134;x++)
+            green+=(port.pixels[256*y+x]&M_COLOR_WHITE)==mColorFrom555(0x5731);
+    if (!green) fail("Ending timer lost its green digits");
+    puts("Death viewport, final Samus colors and ending timer passed.");
+}
+
+void finish_wide_check(const char *rom) {
+    if (!hurt_visible || !hurt_blink) fail("Missing colored damage blink during cave combat");
+    if (icon_frames != 3) fail("Missing original HUD Metroid animation frame");
+    if (!spawn_left || !spawn_right || !drawn_left || !drawn_right)
+        fail("Missing enemy activation or sprite at a horizontal edge");
+    if (farthest_shot < 234) fail("Passage beam failed to cross the right margin");
+    printf("Enemy entries at both edges, passage beam at x=%u.\n", farthest_shot);
+    void *battery=NULL;
+    size_t size=port.core->savedataClone(port.core,&battery);
+    /* The passage crosses from F:77 east into A:44 and returns west. */
+    port.core->busWrite8(port.core,port.base+0xff9b,9);
+    hold_keys(0,8);
+    const unsigned links=0x0e005400;
+    const unsigned char expected[]={2,0,0x77,6,0x44,1,0x44,9,0x77,6};
+    for (unsigned i=0;i<sizeof expected;i++)
+        if (port.core->busRead8(port.core,links+i)!=expected[i])
+            fail("Survey did not record the World door in both directions");
+    if (!port.core->savedataRestore(port.core,battery,size,true)) fail("Could not restore pre-save fixture");
+    free(battery);
+    boot_to_ship(&port);
+    step(&port, 64);
+    for (unsigned i = 0; i < 16; ++i) step(&port, 0);
+    port.core->busWrite8(port.core, port.base+0xd08a, 0);
+    for (unsigned dir = 1; dir <= 8; dir *= 2) {
+        check_clear_shot(0, dir);
+        check_clear_shot(8, dir);
+    }
+    puts("Beam and missile reached and expired at all four edges.");
+    for (unsigned left = 0; left < 2; ++left)
+        for (unsigned down = 0; down < 2; ++down)
+            for (unsigned missile = 0; missile < 2; ++missile)
+                check_trigger(left, down, missile);
+    check_aim_beams();
+    check_landing_parallax();
+    check_map_controls();
+    check_scrolling_door(0);
+    check_scrolling_door(1);
+    check_sixth_tank();
+    check_suit_screen();
+    check_queen_pause();
+    check_platform_recharge(rom);
+    check_death_view();
+    check_ending();
+    puts("L aim, four shot directions, missiles and all four beam upgrades passed.");
+    if (checked < 19700) fail("Insufficient terrain coverage");
+    printf("Matched %u terrain samples along the sides, top and bottom.\n", checked);
+}

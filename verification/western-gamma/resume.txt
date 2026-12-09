@@ -1,0 +1,12 @@
+# Each row repeats a sequence of frame counts / hexadecimal keypad masks.
+# A=01 B=02 Select=04 Start=08 Right=10 Left=20 Up=40 Down=80.
+
+# Leave the hunting grounds pillar and drop into the shaft.
+ 1  1/20 1/22 39/20 73/00
+
+# Take the west exit back to the Gamma chamber.
+ 1  70/10 311/20
+
+# Cross the arena and wait where the Gamma would have spawned.
+ 3  35/21 40/20
+ 1  120/00

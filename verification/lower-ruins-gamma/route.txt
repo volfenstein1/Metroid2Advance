@@ -1,0 +1,47 @@
+# Each row repeats a sequence of frame counts / hexadecimal keypad masks.
+# A=01 B=02 Select=04 Start=08 Right=10 Left=20 Up=40 Down=80.
+
+# Drop down the Autrack shaft and take the right passage.
+ 1  52/20 138/00 20/10 86/00 144/10
+
+# Trigger the Gamma and let the transformation finish.
+ 1  4/04 1/00 84/10 5/04 111/00
+ 1  1/20
+
+# Land the first two hits while falling.
+ 1  23/20 3/12 9/10 3/12 17/10
+
+# Use Space Jump to return to range and land three more hits.
+ 1  105/10 45/00 48/11 18/10 48/21
+ 1  21/20 48/11 21/10 48/21 21/20
+ 1  48/11 8/10 3/12 26/10 2/20
+ 1  3/22 15/20 3/02 9/00 3/02
+ 1  17/00
+
+# Climb into range again and land the sixth hit.
+ 1  65/00 24/20 71/00 48/21 18/20
+ 3  48/21 21/20
+ 1  48/11 22/10 3/42 9/40
+
+# Use the floating block to land the last four hits.
+ 1  65/10 85/00 48/21 18/20
+ 3  48/11 21/10
+ 1  48/21 21/20 17/00
+ 2  3/42 26/40
+ 1  3/42 17/40 3/22 9/20 3/42
+ 1  17/40
+
+# Switch to Ice Beam and climb out of the arena.
+ 1  150/00 5/04 1/00 9/20 32/00
+ 1  48/21 18/20
+ 8  48/21 21/20
+ 1  48/21 76/20
+
+# Climb the Autrack shaft and land below the pillar.
+ 1  15/20 22/00 44/21 4/11 18/10
+ 1  48/11 21/10 48/21 21/20 32/21
+ 1  16/11 22/10 32/11 16/21 21/20
+ 1  24/11 24/21 21/20 97/11 65/00
+
+# Jump onto the pillar and press Start to save.
+ 1  14/01 24/11 65/00 1/08 60/00

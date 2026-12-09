@@ -1,0 +1,21 @@
+# Each row repeats a sequence of frame counts / hexadecimal keypad masks.
+# A=01 B=02 Select=04 Start=08 Right=10 Left=20 Up=40 Down=80.
+
+# Leave the second ruins pillar and take the east door.
+ 1  1/40 3/00 242/10
+
+# Cross the outer cavern and enter the passage back to the Alpha arena.
+ 4  3/12 14/10
+ 1  20/11
+ 5  3/12 14/10
+ 1  3/12 46/10
+ 2  3/13 24/11
+ 1  32/10 20/11 32/10 3/12 14/10
+ 1  3/12 46/10
+
+# Jump over the ridges and cross the room where the Alpha appeared.
+ 1  205/10
+ 5  32/11 52/10
+
+# Return to the position occupied before the fight and wait there.
+ 1  45/00 34/20 120/00

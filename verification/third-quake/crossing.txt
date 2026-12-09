@@ -1,0 +1,11 @@
+# Each row repeats a sequence of frame counts / hexadecimal keypad masks.
+# A=01 B=02 Select=04 Start=08 Right=10 Left=20 Up=40 Down=80.
+
+# Descend the drained shaft past the old acid level.
+ 1  165/10 35/00 250/20
+
+# Follow the slope to the bottom of the shaft.
+ 1  140/20 205/10 75/00
+
+# Roll left through the narrow tunnel and land in the next cavern.
+ 1  270/20 75/00

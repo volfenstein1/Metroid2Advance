@@ -1,0 +1,16 @@
+# Each row repeats its sequence the specified number of times.
+# Pairs are frame count / hexadecimal keypad mask. A=01 B=02 Select=04 Start=08 Right=10 Left=20 Up=40 Down=80.
+
+# From the first arrival at the cavern, travel east before fighting the Alpha.
+10  36/11 48/10
+ 1  36/11
+ 1  32/10
+ 1  20/20
+ 1  20/11
+ 1  40/10
+ 1  20/11
+ 1  80/10
+ 1  32/00
+ 1  20/11
+ 1  24/01
+ 1  144/10

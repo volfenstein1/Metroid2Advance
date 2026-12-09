@@ -1,0 +1,17 @@
+# Each row repeats a sequence of frame counts / hexadecimal keypad masks.
+# A=01 B=02 Select=04 Start=08 Right=10 Left=20 Up=40 Down=80.
+
+# Reopen file 1 and return to the fork below the main shaft.
+ 1  1/40 3/00 395/20 32/21 40/20
+ 1  32/21 300/20 3/23 24/21
+ 2  3/22 14/20
+ 1  3/13 24/11
+ 2  3/22 14/20
+ 1  15/01 20/21 15/01 25/00 15/01
+ 1  20/11 80/00
+ 3  1/80 6/00
+ 1  1500/20 1/01 35/10 15/40 80/20
+ 1  32/10 150/20
+
+# Cross the acid platforms and wait in the first Alpha chamber.
+ 1  105/20 88/21 34/20 1/04 121/00
