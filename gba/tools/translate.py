@@ -179,6 +179,9 @@ def widen_gameplay(decoded, symbols):
         decoded[bank, pc-6] = 1, "B = A>5 ? 5 : A;"
     before("loadSaveFile.loadLoop", 6, "A = 0;",
            "wr(0xd817,wide_saved_tanks(rd(0xd0a3)));")
+    # Use a resumable play-clock phase for the carry. The global frame counter
+    # still drives animation and input with its original timing.
+    before("waitForNextFrame", 11, "and8(A);", "A = wide_tick_play_clock();")
     before("createNewSave", 0, "xor8(A);", "map_load(0);")
     before("loadSaveFile", 6, "A = 10;", "map_load(1);")
     before("samus_handlePose.endIf", 0, "A = rd(53262);",
@@ -203,6 +206,10 @@ def widen_gameplay(decoded, symbols):
     for offset in (10, 16):
         assert decoded[bank, pc+offset][1].startswith("if (Z)")
         decoded[bank, pc+offset] = (1, "")
+    # Leave the song sequencer running when Start opens the wide map.
+    bank, pc = symbols["tryPausing.exit"]
+    assert decoded[bank, pc+2] == (3, "wr(53191, A);")
+    decoded[bank, pc+2] = (3, "")
     # Queen VBlank advances foot/head animation and the death effect even
     # outside the gameplay loop. Freeze both while the pause map is open.
     bank, pc = symbols["VBlank_drawQueen"]

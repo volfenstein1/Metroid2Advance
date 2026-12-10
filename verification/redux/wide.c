@@ -315,7 +315,8 @@ static void check_trigger(unsigned left, unsigned down, unsigned missile) {
     port.core->busWrite8(port.core, port.base+0xd08a, 0);
     unsigned keys = 512 | (down ? 128 : 0);
     step(&port, 512);
-    step(&port, keys);
+    step(&port, 512|128);
+    step(&port, down ? keys : 512|64);
     for (unsigned i = 0; i < 3; ++i) step(&port, 512);
     unsigned standing = 6*(left+2*(down+2*missile));
     if (get(&port, 0xd020, 1) != 0 || player_aim_frame() != (int)standing)
@@ -483,6 +484,18 @@ static void expect_minimap(unsigned visited) {
             fail("Locator must fill the entire room tile");
 }
 
+/* Stop before the ship fixture's landing wait, which counts as play time. */
+static void boot_to_first_play_frame(void) {
+    port.core->reset(port.core);
+    for (unsigned i=0;i<600;i++) {
+        step(&port,0);
+        if (get(&port,0xff9b,1)==1 && get(&port,0xff97,1)==166) break;
+    }
+    step(&port,8);
+    for (unsigned i=0;i<600 && get(&port,0xff9b,1)!=4;i++) step(&port,0);
+    if (get(&port,0xff9b,1)!=4) fail("Saved file did not enter gameplay");
+}
+
 static void check_map_controls(void) {
     boot_to_ship(&port);
     unsigned last=0, switches=0, since=0;
@@ -597,7 +610,15 @@ static void check_map_controls(void) {
     hold_keys(0, 3);
     if (get(&port, 0xd04d, 1) != 8) fail("Releasing R changed a latched missile selection");
 
-    /* Invoke the normal save mode and inspect the native-only battery extension. */
+    /* Save partway through a 256-frame block so dropping either clock byte
+       changes the digits on cold boot. */
+    unsigned initial_blocks=get(&port,0xd0a2,1);
+    for (unsigned i=0;i<300 && get(&port,0xd0a2,1)==initial_blocks;i++) step(&port,0);
+    if (get(&port,0xd0a2,1)==initial_blocks) fail("Play clock did not advance");
+    hold_keys(0,150);
+    port.core->busWrite8(port.core,port.base+0xd099,0x12);
+    port.core->busWrite8(port.core,port.base+0xd098,0x48);
+    port.core->busWrite8(port.core,port.base+0xd0a2,7);
     port.core->busWrite8(port.core, port.base+0xff9b, 9);
     hold_keys(0, 8);
     unsigned battery = 0x0e002000;
@@ -612,19 +633,18 @@ static void check_map_controls(void) {
     port.core->busWrite8(port.core, battery+4+sector*32, 1);
     port.core->busWrite8(port.core, battery+4, 6); /* sector 1 tanks at 01 and 02 */
     port.core->busWrite8(port.core,battery+4+32+0x17/8,1u<<(0x17%8));
-    port.core->busWrite8(port.core,0x0e00002b,0x48); /* in-game minutes */
-    port.core->busWrite8(port.core,0x0e00002c,0x12); /* in-game hours */
     port.core->busWrite8(port.core,0x0e00112c,2); /* two missile rooms share this pickup */
     port.core->busWrite8(port.core, battery+3, port.core->busRead8(port.core,battery+3) & 0x7f);
-    boot_to_game(&port, false);
+    boot_to_first_play_frame();
     hold_keys(0,8); expect_minimap(1<<4);
     port.core->busWrite8(port.core, port.base+0xc900+0x67-64, 2);
     port.core->busWrite8(port.core, port.base+0xc940, 2); /* sector 2 Metroid */
     hold_keys(8, 4);
     hold_keys(0, 6);
     hold_keys(1,3); hold_keys(0,5);
-    expect_map_digit(205,7,1,8); expect_map_digit(211,7,2,8);
-    expect_map_digit(223,7,4,8); expect_map_digit(229,7,8,8);
+    expect_map_digit(187,7,1,8); expect_map_digit(193,7,2,8);
+    expect_map_digit(205,7,4,8); expect_map_digit(211,7,8,8);
+    expect_map_digit(223,7,3,8); expect_map_digit(229,7,2,8);
     expect_map_digit(216,23,1,7); expect_map_digit(228,23,6,7);
     expect_map_digit(216,33,1,7); expect_map_digit(228,33,2,7); expect_map_digit(234,33,2,7);
     if (get(&port, 0xff9b, 1) != 8 || map_ink(13, 28) != 4)
@@ -887,6 +907,9 @@ static void check_suit_screen(void) {
     memset(battery+0x2000,0,256);
     memcpy(battery+0x2000,"M2",2);
     battery[0x2002]=2;
+    /* These bytes did not belong to the play clock in older saves. */
+    battery[0x20fe]=150;
+    battery[0x20ff]=7;
     battery[0x2004+7*32]=3;
     const unsigned tank_flags[]={0x1027,0x1122,0x1137,0x1164,0x116a,
                                  0x1025,0x1026,0x1021,0x1022,0x112c};
@@ -897,6 +920,10 @@ static void check_suit_screen(void) {
     battery[64+0x1e]=3; /* File 2 carries only Spazer and has no survey. */
     if (!port.core->loadSave(port.core,VFileMemChunk(battery,sizeof battery)))
         fail("Could not mount suit inventory");
+    boot_to_first_play_frame();
+    hold_keys(0,8);
+    press_pause_key(8);
+    expect_map_digit(223,7,0,8); expect_map_digit(229,7,0,8);
     boot_to_game(&port,false);
     hold_keys(0,20);
     check_page_flip(8,0,20,60,117);
@@ -1042,13 +1069,16 @@ static void check_queen_pause(void) {
         fail("Start did not open the map in the Queen fight");
     for (unsigned i=0;i<sizeof paused;i++) paused[i]=get(&port,fields[i],1);
     unsigned chrome=map_chrome_hash();
+    unsigned music_timer=get(&port,0xcf3f,1), music_advanced=0;
     for (unsigned t=0;t<90;t++) {
         step(&port,t<15 ? 8 : t<40 ? 16 : 0);
         if (get(&port,0xff9b,1)!=8 || map_chrome_hash()!=chrome)
             fail("Queen pause map closed or flickered");
+        music_advanced |= get(&port,0xcf3f,1)!=music_timer;
         for (unsigned i=0;i<sizeof paused;i++)
             if (get(&port,fields[i],1)!=paused[i]) fail("Fight advanced on the pause map");
     }
+    if (!music_advanced) fail("Song sequencer stopped on the pause map");
     hold_keys(8,4);
     hold_keys(0,45);
     if (get(&port,0xff9b,1)!=4 || get(&port,0xd08b,1)!=0x11 ||

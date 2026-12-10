@@ -69,9 +69,24 @@ static volatile uint8_t *record(void) {
     /* Native battery extension, beyond the original 8 KiB. */
     return (volatile uint8_t *)0x0e002000 + 256*rd(0xd0a3);
 }
+/* Last two bytes of each 256-byte survey record, introduced in version 5. */
+enum { clock_phase_offset=254, clock_blocks_offset=255 };
+_Static_assert(4+sizeof survey<=clock_phase_offset,"survey overlaps play clock");
+static uint8_t play_clock_phase WORK;
+
+unsigned wide_tick_play_clock(void) {
+    /* Only a gameplay frame advances the clock. Zero signals a 256-frame
+       carry to World's existing minute and hour counters. */
+    if (rd(0xff9b)!=4) return 1;
+    return ++play_clock_phase;
+}
+
 void map_load(unsigned existing) {
     volatile uint8_t *p = record();
-    unsigned valid = existing && rd(0xd0a3)<3 && p[0]=='M' && p[1]=='2' && (p[2]>=1 && p[2]<=4);
+    unsigned valid = existing && rd(0xd0a3)<3 && p[0]=='M' && p[1]=='2' && (p[2]>=1 && p[2]<=5);
+    unsigned has_clock = valid && p[2]>=5 && p[clock_blocks_offset]<14;
+    play_clock_phase = has_clock ? p[clock_phase_offset] : 0;
+    wr(0xd0a2,has_clock ? p[clock_blocks_offset] : 0);
     uint8_t *dst = (uint8_t *)&survey;
     for (unsigned i=0;i<sizeof survey;i++) dst[i] = valid ? p[4+i] : 0;
     volatile uint8_t *detail=terrain_record();
@@ -123,7 +138,9 @@ void wide_save_platform(void) {
     }
     links[0]=passage_count; links[1]=passage_count>>8;
     remember_beam(rd(0xd055));
-    p[3]=owned_beams; p[1]='2'; p[2]=4; p[0]='M';
+    p[clock_phase_offset]=play_clock_phase;
+    p[clock_blocks_offset]=rd(0xd0a2);
+    p[3]=owned_beams; p[1]='2'; p[2]=5; p[0]='M';
 }
 static int completed(const struct Point *p,unsigned beam);
 void map_visit(void) {
@@ -558,6 +575,14 @@ static unsigned draw_passage_ends(unsigned size) {
     return destinations;
 }
 
+static unsigned play_clock_seconds(void) {
+    /* One minute is fourteen blocks of 256 gameplay frames. */
+    unsigned frames=rd(0xd0a2)*256u+play_clock_phase;
+    unsigned sevenths=(frames*60u)>>9;
+    /* Divide by seven exactly for 0..419 without a division runtime. */
+    return (sevenths*9363u)>>16;
+}
+
 static void draw_map(void) {
     for(unsigned i=0;i<600;i++) for(unsigned j=0;j<8;j++) canvas[i][j]=0x11111111;
     box(0,0,240,19,PANEL);box(0,18,240,1,RULE);box(5,5,3,8,CYAN);
@@ -637,9 +662,10 @@ static void draw_map(void) {
         dot(xx,yy,CYAN);dot(xx+(i?-1:1),yy,CYAN);dot(xx,yy+(j?-1:1),CYAN);
     }
     unsigned h=rd(0xd099), m=rd(0xd098); /* Packed decimal, as on the ending screen. */
-    char time[]={'0'+(h>>4),'0'+(h&15),':','0'+(m>>4),'0'+(m&15),0};
-    label(174,7,"TIME",SOFT);
-    label(205,7,time,GOLD);
+    char time[]={'0'+(h>>4),'0'+(h&15),':','0'+(m>>4),'0'+(m&15),':','0','0',0};
+    decimal_pair(time+6,play_clock_seconds());
+    label(157,7,"TIME",SOFT);
+    label(187,7,time,GOLD);
     draw_map_tank_counts();
     box(132,45,102,1,RULE);
     linebox(155,50,6,6,WHITE);label(166,50,"SAMUS",WHITE);

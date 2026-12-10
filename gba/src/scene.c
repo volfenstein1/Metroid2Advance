@@ -178,11 +178,12 @@ void scene_step(unsigned keys) {
     if (mode != 8 && (!wide_playfield() || rd(0xc463) || rd(0xd063))) wide_reset_ledge();
     wide_missile_key(keys);
     if (keys & 256) buttons_held &= ~4u;
-    /* Down selects the angle while aiming. Keep it out of the original
+    /* Up and Down select the angle while aiming. Keep it out of the original
        crouch/morph transition and remember it independently of the D-pad. */
     if (aim_enabled()) {
         buttons_held &= ~192u;
-        if (keys & 128u) buttons_held |= AIM_DOWN;
+        if (keys & 64u) buttons_held &= ~AIM_DOWN;
+        else if (keys & 128u) buttons_held |= AIM_DOWN;
     }
 #endif
     unsigned budget = ((mode == 4 && !rd(0xd08e)) || mode == 7) ? 70224 : 0;

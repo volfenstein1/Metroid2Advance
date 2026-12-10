@@ -2,6 +2,12 @@
 
 Add dated entries at the top after a milestone, a test result, or a decision that affects the port. Record what changed, how it was checked, and what comes next. For a corrected interpretation of the disassembly, include the ROM bank and address plus the bytes or trace that support the correction.
 
+## 2026-12-10 — Advance v1.1.3 adds saved seconds, pause music and reversible diagonal aim
+
+The Advance maps show hours, minutes and seconds. Each save slot retains both parts of the sub-minute gameplay counter in the final two bytes of its version 5 survey record. Older records resume at zero seconds within the saved minute. The clock stops while paused and the music continues across both pause pages. With L held, Down and Up select the firing angle.
+
+The widescreen replay saved at 12:48:32, cold-booted the cartridge, and checked all six digits on the map. A separate legacy fixture had nonzero data in the two formerly unused bytes and displayed zero seconds on load. The cold-boot check opens the map before the ship landing animation, which consumes several seconds of play time. The replay also checked song progression during a frozen Queen fight and the shot trajectory after Down followed by Up. The final wide and patch suites passed together in 45.467 s, including both add-on stacking orders. Development and diagnosis were not fully timed. The rebuilt faithful cartridge matched its previous SHA-256, so its earlier full campaign result was reused.
+
 ## 2026-12-10 — Advance v1.1.2 fixes horizontal door flicker
 
 At the lab warp from bank `$0D` to `$0E`, v1.1.1 released its rightmost wall tiles as soon as the door activated. The destination tilemap was still loading. At display pixel (218, 100), the wall disappeared on fixture frame 15 and the replacement appeared on frame 19. The widescreen renderer now uses the outgoing room’s wall flags and edge coordinates while the camera is stationary, releasing the edge when World starts the scroll. The same rule covers westbound warps. [Updated door recording](verification/redux/wide-doors.gif) · [Release and installation](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.1.2)

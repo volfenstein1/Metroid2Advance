@@ -1,6 +1,7 @@
 #ifndef M2_WIDE_MAP_H
 #define M2_WIDE_MAP_H
 unsigned wide_saved_tanks(unsigned slot);
+unsigned wide_tick_play_clock(void);
 void map_load(unsigned existing);
 void wide_save_platform(void);
 void wide_settle_on_pillar(void);

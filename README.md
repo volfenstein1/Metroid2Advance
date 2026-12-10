@@ -6,7 +6,7 @@
 
 ## Build your copy from the World ROM
 
-1. Download [the Advance v1.1.2 patch](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.1.2/Metroid-II-Advance-v1.1.2.bps).
+1. Download [the Advance v1.1.3 patch](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.1.3/Metroid-II-Advance-v1.1.3.bps).
 2. Open [Rom Patcher JS](https://www.marcrobledo.com/RomPatcher.js/). For **ROM file**, choose your unmodified Game Boy copy of *Metroid II: Return of Samus (World)*. It should be 262,144 bytes and the displayed MD5 should be `9639948ad274fa15281f549e5f9c4d87`.
 3. For **Patch file**, choose the downloaded `.bps` and click **Apply patch**. Save the result as **Metroid II Advance.gba**. If the patcher uses a `.gb` extension, rename it to `.gba`.
 4. Open **Metroid II Advance.gba** in a Game Boy Advance emulator such as mGBA.
@@ -14,19 +14,19 @@
 For an offline build, put the patch and your World ROM in the same folder and run Floating IPS there:
 
 ```sh
-flips --apply Metroid-II-Advance-v1.1.2.bps "Metroid II - Return of Samus (World).gb" "Metroid II Advance.gba"
+flips --apply Metroid-II-Advance-v1.1.3.bps "Metroid II - Return of Samus (World).gb" "Metroid II Advance.gba"
 ```
 
-The v1.1.2 output is 2,032,838 bytes. Its SHA-256 is `71e8a72bab12ea051a29a2dd868ec0baa090c847006a49b95fe6e08636d9360a`. [Release notes](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.1.2)
+The v1.1.3 output is 2,033,010 bytes. Its SHA-256 is `9fcae146d39611aa100434eb04065f815c4daadcf622edbe8037d713dc8a91c5`. [Release notes](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.1.3)
 
 ## Optional patches
 
-The base game uses the original jump and fall behavior and the original low-energy warning. To add either feature, use the v1.1.2 GBA you built above as the ROM input and select the corresponding IPS. To use both, apply the second IPS to the output of the first, in either order.
+The base game uses the original jump and fall behavior and the original low-energy warning. To add either feature, use the v1.1.3 GBA you built above as the ROM input and select the corresponding IPS. To use both, apply the second IPS to the output of the first, in either order.
 
 | Add-on | What changes |
 | --- | --- |
-| [Ledge hang](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.1.2/Metroid-II-Advance-v1.1.2-Ledge-hang.ips) | Catch an edge, pull up, drop, or jump away. Available from the start. |
-| [Slower low-health beep](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.1.2/Metroid-II-Advance-v1.1.2-Slower-low-health-beep.ips) | Below 50 energy, the first warning sounds immediately. Each repeat comes after four times the original interval. Lower energy still gives a faster warning. |
+| [Ledge hang](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.1.3/Metroid-II-Advance-v1.1.3-Ledge-hang.ips) | Catch an edge, pull up, drop, or jump away. Available from the start. |
+| [Slower low-health beep](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.1.3/Metroid-II-Advance-v1.1.3-Slower-low-health-beep.ips) | Below 50 energy, the first warning sounds immediately. Each repeat comes after four times the original interval. Lower energy still gives a faster warning. |
 
 To rebuild these patches locally, run `make -C gba -j4 patches` with Floating IPS installed. Run `make -C gba -j4 check-patches` to verify both patch orders and playtest each combination.
 
@@ -60,7 +60,7 @@ When Samus stands still on a save platform, she eases to the center and turns to
 
 ### Exploration map
 
-Press **Start** to open the room map. It draws the contours of the rooms Samus has explored and marks her position, discovered items, and defeated Metroids. A green **S** marks a save platform. Press **A** to switch to the sector overview for a wider view of your route. Use the **D-pad** to scan and **L / R** to browse the seven sectors. Both views show the file’s play time and its Energy Tank and Missile Tank totals.
+Press **Start** to open the room map. It draws the contours of the rooms Samus has explored and marks her position, discovered items, and defeated Metroids. A green **S** marks a save platform. Press **A** to switch to the sector overview for a wider view of your route. Use the **D-pad** to scan and **L / R** to browse the seven sectors. Both views show play time in hours, minutes, and seconds, alongside Energy Tank and Missile Tank totals. Saving at a platform preserves the seconds for that file. Older saves resume at the start of their recorded minute. The current music continues while the map or suit screen is open.
 
 ![Room map in sector six with the Tower save platform selected and tank totals above the legend](verification/redux/save-platform-map.png)
 
@@ -113,7 +113,7 @@ On the opposite side, roll left under the hull, stand up, and jump back to the r
 
 ### Aiming and combat
 
-Hold **L** to aim diagonally up. Tap **Down** while holding **L** to aim diagonally down until you release **L**. Press **B** to fire the selected beam or missile. Samus can aim while standing, running, or jumping.
+Hold **L** to aim diagonally up. While holding **L**, tap **Down** to aim diagonally down or **Up** to aim diagonally up again. Press **B** to fire the selected beam or missile. Samus can aim while standing, running, or jumping.
 
 ![In-game poses for diagonal aiming with the beam and missile cannon](verification/redux/advance-diagonal-aim.png)
 
