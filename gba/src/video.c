@@ -270,6 +270,11 @@ static unsigned map_mask(unsigned map, unsigned x, unsigned y, unsigned lcd) {
 static unsigned background_mask(int x, int y, unsigned lcd) {
     if (!(lcd & 1)) return 0;
     int wx = (int)rd(0xff4b)-7, wy = rd(0xff4a);
+#ifdef WIDE_HUD
+    /* Map coordinates follow the room. The cartridge message window stays
+       at its fixed position on the display. */
+    wx -= view_x_offset;
+#endif
     unsigned bg_map = lcd & 8 ? 0x1c00 : 0x1800;
     if (!(lcd & 32) || y < wy || x+8 <= wx)
         return map_mask(bg_map, x+rd(0xff43), y+rd(0xff42), lcd);
@@ -288,6 +293,9 @@ static void refresh_tile_overlap(int x, int y, unsigned lcd) {
         unsigned i = background_sprites[j].index;
         const uint8_t *obj = ram + 0x7e00 + 4*i;
         int left = (int)obj[1]-8, top = (int)obj[0]-16;
+#ifdef WIDE_HUD
+        if (displayed_scenery) left = wide_sprite_x(obj[1])-VIEW_X-view_x_offset;
+#endif
         if (x >= left+8 || x+8 <= left || y >= top+(int)height || y+8 <= top) continue;
         unsigned tile = height == 16 ? obj[2] & ~1u : obj[2];
         volatile uint32_t *dst = (volatile uint32_t *)0x06010000 + 8*(256+2*i);
@@ -352,9 +360,32 @@ void write_map_tile(unsigned index, uint8_t tile) {
         int top = ((y-rd(0xff42)+7) & 255)-7;
         if (left < 160 && top < 144) refresh_tile_overlap(left, top, lcd);
     }
-    if ((lcd & 32) && map == ((lcd >> 6) & 1))
-        refresh_tile_overlap(x+rd(0xff4b)-7, y+rd(0xff4a), lcd);
+    if ((lcd & 32) && map == ((lcd >> 6) & 1)) {
+        int left = x+rd(0xff4b)-7;
+#ifdef WIDE_HUD
+        left -= view_x_offset;
+#endif
+        refresh_tile_overlap(left, y+rd(0xff4a), lcd);
+    }
 }
+
+#ifdef WIDE_HUD
+/* Most of Samus's tiles at the landing site sit entirely over exposed sky.
+   Keep the scratch copy so a later map write can still mask individual rows. */
+static __attribute__((noinline)) int copy_uncovered_pose(volatile uint32_t *dst,
+        unsigned tile, int left, int top, unsigned lcd) {
+    if (queen_raster_masks || active_colors == set_Credits || tile >= 0x7b || !pose_display[tile]) return 0;
+    if ((lcd & 32) && left+8+view_x_offset > (int)rd(0xff4b)-7 && top+8 > (int)rd(0xff4a)) return 0;
+    unsigned x = left + rd(0xff43), y = top + rd(0xff42);
+    unsigned col = (x & 255) >> 3, end = ((x+7) & 255) >> 3;
+    unsigned row = (y & 248) << 2, bottom = ((y+7) & 248) << 2;
+    if (room_front[row+col] != 400 || room_front[row+end] != 400 ||
+        room_front[bottom+col] != 400 || room_front[bottom+end] != 400) return 0;
+    const uint32_t *src = pose_display[tile];
+    for (unsigned r = 0; r < 8; r++) dst[r] = src[r];
+    return 1;
+}
+#endif
 
 static void mask_sprites(unsigned height, unsigned overflow, unsigned mixed, unsigned lcd, const uint8_t *oam) {
     uint8_t used[144];
@@ -404,9 +435,10 @@ static void mask_sprites(unsigned height, unsigned overflow, unsigned mixed, uns
         int left = (int)obj[1]-8;
         unsigned visible=obj[1] && obj[1]<168 && top<144 && top+(int)height>0;
         if (displayed_scenery) {
-            left=wide_sprite_x(obj[1])-VIEW_X;
+            int screen_x=wide_sprite_x(obj[1]);
+            left=screen_x-VIEW_X-view_x_offset;
             top=(int8_t)(obj[0]-80)+64;
-            visible=left+VIEW_X>-8 && left+VIEW_X<240 &&
+            visible=screen_x>-8 && screen_x<240 &&
                     top+VIEW_Y+view_y_offset>-(int)height && top+VIEW_Y+view_y_offset<160;
         }
         if ((top >= 144 || top+(int)height <= 0) && (!visible || !promoted[i])) continue;
@@ -441,7 +473,12 @@ static void mask_sprites(unsigned height, unsigned overflow, unsigned mixed, uns
         unsigned tile = height == 16 ? obj[2] & ~1u : obj[2];
         unsigned scratch = 256 + 2*i;
         volatile uint32_t *dst = (volatile uint32_t *)0x06010000 + 8*scratch;
-        for (unsigned row = 0; row < height; row++) {
+        unsigned rows = height;
+#ifdef WIDE_HUD
+        if (promote && displayed_scenery && height == 8 && !hidden &&
+            copy_uncovered_pose(dst, tile, left, top, lcd)) rows = 0;
+#endif
+        for (unsigned row = 0; row < rows; row++) {
             unsigned source_row = attr & 0x40 ? height-1-row : row;
             if (hidden & (1u << row)) {
                 dst[source_row] = 0;
@@ -495,7 +532,11 @@ static void draw_dma_lines(unsigned height, unsigned lcd) {
 #else
             entry[0] = VIEW_Y + line;
 #endif
+#ifdef WIDE_HUD
+            entry[1] = ((VIEW_X + s.x - 8 + view_x_offset) & 511) | ((s.attr & 0x20) << 7);
+#else
             entry[1] = VIEW_X + s.x - 8 + ((s.attr & 0x20) << 7);
+#endif
             entry[2] = scratch | OBJ_BANK(s.tile, s.attr);
         }
     }
@@ -503,6 +544,10 @@ static void draw_dma_lines(unsigned height, unsigned lcd) {
     extra_objects = written;
 }
 
+#ifdef WIDE_HUD
+/* Keep the wide sprite pass within the linker's fast IWRAM region. */
+__attribute__((minsize))
+#endif
 static void update_sprites(void) {
 #ifdef WIDE_HUD
     /* Map drawing can span multiple scanouts. Keep the last gameplay OAM
@@ -547,7 +592,7 @@ static void update_sprites(void) {
         }
 #endif
 #ifdef WIDE_HUD
-        int screen_x = (int)x - 8 + VIEW_X;
+        int screen_x = (int)x - 8 + VIEW_X + view_x_offset;
         unsigned visible = x && x < 168 && y && y < 160;
         if (wide_objects) {
             screen_x = wide_sprite_x(x);

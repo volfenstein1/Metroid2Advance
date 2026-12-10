@@ -2,7 +2,7 @@
 
 #ifdef CHECK_WIDE
 void load_wide_reference(const char *path);
-void check_wide_frame(void);
+void check_wide_frame(unsigned displayed_samus_x);
 void remember_title_stars(void);
 void check_title_departure(void);
 void finish_wide_check(const char *rom);
@@ -135,9 +135,15 @@ static void check_title(void) {
     fail("Title screen did not appear");
 }
 
-static void check_passage(void) {
+static void play_passage_frame(unsigned keys) {
 #ifdef CHECK_WIDE
-    check_wide_frame();
+    /* The displayed camera follows the pose from the start of this update. */
+    unsigned displayed_samus_x = get(&port, 0xffc2, 2);
+#endif
+    both(keys);
+    frame++;
+#ifdef CHECK_WIDE
+    check_wide_frame(displayed_samus_x);
 #else
     compare_state();
 #endif
@@ -173,11 +179,7 @@ int main(int argc, char **argv) {
         if (line[0] == '#') continue;
         unsigned duration, keys;
         if (sscanf(line, "%u %x", &duration, &keys) != 2) fail("Invalid input row");
-        for (unsigned i = 0; i < duration; i++) {
-            both(keys);
-            frame++;
-            check_passage();
-        }
+        for (unsigned i = 0; i < duration; i++) play_passage_frame(keys);
     }
     fclose(route);
     if (frame != 3216) fail("Incomplete passage");

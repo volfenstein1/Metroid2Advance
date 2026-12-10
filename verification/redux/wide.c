@@ -151,7 +151,7 @@ static void check_door_fade(void) {
                 if (phases[room][outgoing]!=3) fail("Missing door fade phase");
 }
 
-void check_wide_frame(void) {
+void check_wide_frame(unsigned displayed_samus_x) {
     check_suit_hit();
     check_door_fade();
     unsigned icon = 0x07000000+8*(80+8), mirror = 0x07000000+8*(80+17);
@@ -193,7 +193,7 @@ void check_wide_frame(void) {
             if (x >= 232 && x < 240) ++drawn_right;
         }
     }
-    if (frame % 19 || get(&port, 0xd00e, 1)) return;
+    if (get(&port, 0xd00e, 1)) return;
 
     int cx = get(&port, 0xffca, 2), cy = get(&port, 0xffc8, 2);
     cx += (int8_t)(get(&port, 0xff43, 1) - (cx-80));
@@ -201,18 +201,30 @@ void check_wide_frame(void) {
     const unsigned char *map = cartridge + 0x4000*get(&port, 0xd058, 1);
     unsigned flags = map[512 + ((cy >> 8) & 15)*16 + ((cx >> 8) & 15)];
     int x0 = cx & 255, y0 = cy & 255;
-    int left = (flags & 2) && x0 < 120 ? 120-x0 : 0;
-    int right = (flags & 1) && x0 > 136 ? 376-x0 : 240;
+    int shift = 0;
+    int player_x = 120+(int8_t)(displayed_samus_x+8-cx);
+    if ((flags&2) && x0<120 && player_x>32) {
+        shift=120-x0;
+        if (shift>player_x-32) shift=player_x-32;
+    }
+    if ((flags&1) && x0>136 && player_x<208) {
+        shift=136-x0;
+        if (shift<player_x-208) shift=player_x-208;
+    }
     if ((flags&4) && y0<80) cy+=80-y0;
     if ((flags&8) && y0>176) cy-=y0-176;
     for (int y = 0; y < 160; y += 8) {
-        for (int x = left; x < right; x += 8) {
-            if (x >= 34 && x < 206 && y>=16 && y<144) continue;
-            unsigned px = (cx+x-120) & 4095, py = (cy+y-80) & 4095;
-            unsigned screen = (py >> 8)*16 + (px >> 8);
+        for (int x = 0; x < 240; x += 8) {
+            if (x+shift >= 34 && x+shift < 206 && y>=16 && y<144) continue;
+            unsigned px = (cx+shift+x-120) & 4095, py = (cy+y-80) & 4095;
+            unsigned source = px;
+            int local = x0+shift+x-120;
+            if ((flags&2) && local<0) source=(cx&0xf00)+(px&15);
+            if ((flags&1) && local>=256) source=(cx&0xf00)+240+(px&15);
+            unsigned screen = (py >> 8)*16 + (source >> 8);
             unsigned ptr = map[2*screen] | (map[2*screen+1] << 8);
             if (ptr < 0x4000 || ptr > 0x7f00) continue;
-            unsigned block = map[ptr-0x4000+(py&240)+((px&255)>>4)];
+            unsigned block = map[ptr-0x4000+(py&240)+((source&255)>>4)];
             unsigned expected = get(&port, 0xda00+4*block+((py&8)>>2)+((px&8)>>3), 1);
             unsigned addr = 2*((py&248)*4+((px&255)>>3));
             unsigned tile = port.core->busRead16(port.core,0x0600f000+addr) & 511;
@@ -265,6 +277,28 @@ static int player_aim_frame(void) {
     return -1;
 }
 
+/* Reverse across the landing site while jumping and firing. A missed scanout
+   lets World advance one gameplay tick ahead of the native display. */
+static void check_ship_firing(void) {
+    boot_to_ship(&world);
+    boot_to_ship(&port);
+    both(64);
+    unsigned shots = 0;
+    for (unsigned i = 0; i < 240; i++) {
+        unsigned keys = i % 160 < 80 ? 16 : 32;
+        if (i % 64 < 28) keys |= 1;
+        if (i % 8 == 0) keys |= 2;
+        unsigned was_empty = get(&port, 0xdd00, 1) == 255;
+        both(keys);
+        if (was_empty && get(&port, 0xdd00, 1) != 255) ++shots;
+        if (get(&world, 0xff97, 1) != get(&port, 0xff97, 1)) {
+            fprintf(stderr, "Gunship firing route, display frame %u\n", i+1);
+            fail("Native gameplay fell out of sync with World");
+        }
+    }
+    if (shots < 2) fail("Missing repeated beam fire near the ship");
+}
+
 static void check_trigger(unsigned left, unsigned down, unsigned missile) {
     boot_to_ship(&port);
     step(&port, 64);
@@ -280,14 +314,16 @@ static void check_trigger(unsigned left, unsigned down, unsigned missile) {
        accounting, projectile allocation and rendering run normally. */
     port.core->busWrite8(port.core, port.base+0xd08a, 0);
     unsigned keys = 512 | (down ? 128 : 0);
-    for (unsigned i = 0; i < 5; ++i) step(&port, keys);
+    step(&port, 512);
+    step(&port, keys);
+    for (unsigned i = 0; i < 3; ++i) step(&port, 512);
     unsigned standing = 6*(left+2*(down+2*missile));
     if (get(&port, 0xd020, 1) != 0 || player_aim_frame() != (int)standing)
         fail("L did not select the standing diagonal pose");
     unsigned slot = missile ? 0xdd20 : 0xdd00;
     unsigned ammo = get(&port, 0xd086, 1);
-    step(&port, keys|2);
-    for (unsigned i = 0; i < 3; ++i) step(&port, keys);
+    step(&port, 512|2);
+    for (unsigned i = 0; i < 3; ++i) step(&port, 512);
     if (get(&port, slot, 1) != missile*8 || get(&port, slot+6, 1) != 1+down)
         fail("Incorrect diagonal shot allocation");
     int x = get(&port, slot+3, 1), y = get(&port, slot+2, 1);
@@ -308,6 +344,10 @@ static void check_trigger(unsigned left, unsigned down, unsigned missile) {
     unsigned remaining = (ammo & 15) ? ammo-1 : ammo-7; /* packed BCD */
     if (missile && get(&port, 0xd086, 1) != remaining)
         fail("Diagonal missile ammunition differs");
+
+    for (unsigned i = 0; i < 4; ++i) step(&port, 512);
+    if (player_aim_frame() != (int)(6*(left+4*missile)))
+        fail("Pressing L again did not restore upward aim");
 
     unsigned run_frames = 0;
     for (unsigned i = 0; i < 34; ++i) {
@@ -706,6 +746,71 @@ static void check_landing_parallax(void) {
     }
     if (best!=73*50) fail("Stars did not scroll independently at quarter speed");
 }
+/* C:81 is the bottom of the shaft in issue #1. Its closed sides enclose
+   screen $4B00. The left alcove opens onto a door at its outer edge. */
+static void check_shaft_camera(unsigned alcove) {
+    unsigned char battery[32768];
+    const unsigned char header[] = {
+        1,0x23,0x45,0x67,0x89,0xab,0xcd,0xef, 0xc4,8,0xb0,1,0xc0,8,0xb0,1,
+        0x20,0x6d,7,0,0x58,0x80,0x50,0x80,0x44,12,0x63,0x5d,0x63,0,0,0,
+        0x99,0,0x30,0,0x30,0,1,2,8,0x47,2,0,0,0x39
+    };
+    memset(battery,255,sizeof battery);
+    memcpy(battery,header,sizeof header);
+    if (alcove) {
+        const unsigned char position[] = {0x84,8,0x10,1,0xa5,8,0x52,1};
+        memcpy(battery+8,position,sizeof position);
+    }
+    struct game *games[] = {&world,&port};
+    for (unsigned i=0; i<2; ++i) {
+        if (!games[i]->core->loadSave(games[i]->core,VFileMemChunk(battery,i?32768:8192)))
+            fail("Could not mount shaft camera fixture");
+        boot_to_game(games[i],true);
+    }
+    both(64);
+    for (unsigned i=0; i<35; ++i) both(0);
+    expect_field(0xd058,1,12);
+    expect_field(0xffc2,2,alcove ? 0x110 : 0x1b0);
+    expect_field(0xffc8,2,alcove ? 0x8a5 : 0x8c0);
+
+    /* At the right wall the viewport spans local X 16..255. In the
+       alcove it spans -8..231 so the full aiming sprite fits at X 32. */
+    const uint8_t *map = cartridge+12*0x4000;
+    unsigned ptr = map[2*0x81] | (map[2*0x81+1]<<8);
+    if (ptr!=0x4b00 || map[512+0x81]!=11) fail("Unexpected World shaft boundary");
+    const uint8_t *blocks = map+ptr-0x4000;
+    unsigned pixels=0;
+    for (unsigned y=40; y<160; y+=3) {
+        unsigned wy = (alcove ? 85 : 96)+y;
+        for (unsigned x=alcove ? 0 : 208; x<(alcove ? 8u : 240u); ++x) {
+            unsigned wx = alcove ? x+8 : x+16;
+            unsigned block = blocks[(wy&240)+(wx>>4)];
+            unsigned t = get(&world,0xda00+4*block+((wy&8)>>2)+((wx&8)>>3),1);
+            if (t>=0x63) continue;
+            unsigned ring_x = alcove ? 248+x : wx;
+            unsigned index = (wy&248)*4+(ring_x>>3);
+            unsigned entry = port.core->busRead16(port.core,0x0600f800+2*index);
+            if ((entry&511)!=t+256) fail("Camera fringe differs from the World wall");
+            unsigned pair = port.core->busRead8(port.core,0x06000000+(t+256)*32+
+                                                 (wy&7)*4+(wx&7)/2);
+            unsigned ink = (pair>>(4*(wx&1)))&15;
+            unsigned color = port.core->busRead16(port.core,0x05000000+32*(entry>>12)+2*ink);
+            if ((port.pixels[256*y+x]&M_COLOR_WHITE)!=mColorFrom555(color))
+                fail("Shaft wall pixels did not reach the display edge");
+            ++pixels;
+        }
+    }
+    if (pixels<120) fail("Too few solid shaft pixels sampled");
+    for (unsigned i=0; i<64; i++) {
+        both(i<32 ? 16 : 32);
+        equal_field(0xffc2,2);
+        equal_field(0xffc0,2);
+        equal_field(0xffca,2);
+    }
+    port.core->busWrite8(port.core,port.base+0xd08a,0);
+    check_clear_shot(0,alcove ? 1 : 2);
+}
+
 /* Start both cores at a visible lab warp. The horizontal door rebases the
    bank, and the shaft rebases both screen coordinates as well. */
 static void check_scrolling_door(unsigned vertical) {
@@ -1154,9 +1259,12 @@ void finish_wide_check(const char *rom) {
         for (unsigned down = 0; down < 2; ++down)
             for (unsigned missile = 0; missile < 2; ++missile)
                 check_trigger(left, down, missile);
+    check_ship_firing();
     check_aim_beams();
     check_landing_parallax();
     check_map_controls();
+    check_shaft_camera(0);
+    check_shaft_camera(1);
     check_scrolling_door(0);
     check_scrolling_door(1);
     check_sixth_tank();
@@ -1166,6 +1274,6 @@ void finish_wide_check(const char *rom) {
     check_death_view();
     check_ending();
     puts("L aim, four shot directions, missiles and all four beam upgrades passed.");
-    if (checked < 19700) fail("Insufficient terrain coverage");
+    if (checked < 630000) fail("Insufficient terrain coverage");
     printf("Matched %u terrain samples along the sides, top and bottom.\n", checked);
 }

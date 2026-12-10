@@ -6,7 +6,7 @@
 
 ## Build your copy from the World ROM
 
-1. Download [the Advance v1.1.0 patch](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.1.0/Metroid-II-Advance-v1.1.0.bps).
+1. Download [the Advance v1.1.1 patch](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.1.1/Metroid-II-Advance-v1.1.1.bps).
 2. Open [Rom Patcher JS](https://www.marcrobledo.com/RomPatcher.js/). For **ROM file**, choose your unmodified Game Boy copy of *Metroid II: Return of Samus (World)*. It should be 262,144 bytes and the displayed MD5 should be `9639948ad274fa15281f549e5f9c4d87`.
 3. For **Patch file**, choose the downloaded `.bps` and click **Apply patch**. Save the result as **Metroid II Advance.gba**. If the patcher uses a `.gb` extension, rename it to `.gba`.
 4. Open **Metroid II Advance.gba** in a Game Boy Advance emulator such as mGBA.
@@ -14,27 +14,29 @@
 For an offline build, put the patch and your World ROM in the same folder and run Floating IPS there:
 
 ```sh
-flips --apply Metroid-II-Advance-v1.1.0.bps "Metroid II - Return of Samus (World).gb" "Metroid II Advance.gba"
+flips --apply Metroid-II-Advance-v1.1.1.bps "Metroid II - Return of Samus (World).gb" "Metroid II Advance.gba"
 ```
 
-The v1.1.0 output is 2,029,774 bytes. Its SHA-256 is `6301181b1c2a36e348c96ddd55f9d2edbb0990f00e9cfdd70d05e5ed0bd09b55`. [Release notes](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.1.0)
+The v1.1.1 output is 2,032,690 bytes. Its SHA-256 is `f6e947b1f19e3194e99597493b7b483bdba5d477c45373aed1ff5f0cf94c1f2e`. [Release notes](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.1.1)
 
 ## Optional patches
 
-The base game uses the original jump and fall behavior and the original low-energy warning. To add either feature, use the v1.1.0 GBA you built above as the ROM input and select the corresponding IPS. To use both, apply the second IPS to the output of the first, in either order.
+The base game uses the original jump and fall behavior and the original low-energy warning. To add either feature, use the v1.1.1 GBA you built above as the ROM input and select the corresponding IPS. To use both, apply the second IPS to the output of the first, in either order.
 
 | Add-on | What changes |
 | --- | --- |
-| [Ledge hang](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.1.0/Metroid-II-Advance-v1.1.0-Ledge-hang.ips) | Catch an edge, pull up, drop, or jump away. Available from the start. |
-| [Slower low-health beep](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.1.0/Metroid-II-Advance-v1.1.0-Slower-low-health-beep.ips) | Below 50 energy, the first warning sounds immediately. Each repeat comes after four times the original interval. Lower energy still gives a faster warning. |
+| [Ledge hang](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.1.1/Metroid-II-Advance-v1.1.1-Ledge-hang.ips) | Catch an edge, pull up, drop, or jump away. Available from the start. |
+| [Slower low-health beep](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.1.1/Metroid-II-Advance-v1.1.1-Slower-low-health-beep.ips) | Below 50 energy, the first warning sounds immediately. Each repeat comes after four times the original interval. Lower energy still gives a faster warning. |
 
 To rebuild these patches locally, run `make -C gba -j4 patches` with Floating IPS installed. Run `make -C gba -j4 check-patches` to verify both patch orders and playtest each combination.
 
 ## Inside the Advance version
 
-The screenshots and GIFs below were captured in mGBA. The passage labels and minimap are included in v1.1.0.
+The screenshots and GIFs below were captured in mGBA. The passage labels and minimap are included in v1.1.1.
 
 ### Scenery and save platforms
+
+The widescreen camera stops at closed room edges. When Samus needs a little more space to aim beside a wall, the renderer extends the room’s own edge tiles into view. [First shaft before and after](verification/redux/shaft-camera.png)
 
 The title screen above tucks a small *Advance* beside the red II. At the landing site, grass sways beside the gunship while the distant stars scroll more slowly than the foreground. Underground, vines sway at nine locations. At seven overhangs, a drop occasionally falls and splashes on the ledge below.
 
@@ -109,7 +111,7 @@ On the opposite side, roll left under the hull, stand up, and jump back to the r
 
 ### Aiming and combat
 
-Hold **L** to aim diagonally up. Hold **L + Down** to aim diagonally down. **B** fires the selected beam or missile. Samus can run or jump while aiming, and holding Down with L keeps a standing Samus on her feet. Release L to return to the original aiming controls.
+Hold **L** to aim diagonally up. Tap **Down** while holding **L** to aim diagonally down until you release **L**. Press **B** to fire the selected beam or missile. Samus can aim while standing, running, or jumping.
 
 ![In-game poses for diagonal aiming with the beam and missile cannon](verification/redux/advance-diagonal-aim.png)
 

@@ -228,10 +228,15 @@ def widen_gameplay(decoded, symbols):
     # horizontal seams less than 256 pixels apart even at tile alignment.
     for offset, old, new in ((9, 104, 112), (24, -88, -96),
                              (45, 104, 120), (60, -96, -120)):
-        replace("loadEnemies", offset, f"BC = {old & 65535};", f"BC = {new & 65535};")
+        delta = " - view_x_offset" if offset >= 45 else ""
+        replace("loadEnemies", offset, f"BC = {old & 65535};", f"BC = {new}{delta};")
 
     # Scroll history stores bytes. At a 256-pixel seam, borrow alone
     # chooses the opposite edge precisely when the new column needs loading.
+    # Compare like coordinates in both samples when the presentation camera
+    # stops at a wall while the World camera continues moving.
+    for name, offset in (("handleEnemyLoading", 15), ("loadEnemies_horizontal", 3)):
+        replace(name, offset, "A = rd(49670);", "A = rd(49670) - view_x_offset;")
     for name in ("loadEnemies_horizontal", "loadEnemies_vertical"):
         replace(name, 6, "sub8(rd(HL));", "sub8(rd(HL)); CY = (int8_t)A < 0;")
 
@@ -242,13 +247,13 @@ def widen_gameplay(decoded, symbols):
         bank, start = symbols[name]
         for pc in range(start, symbols[end][1]):
             code = decoded.get((bank, pc), (0, ""))[1]
-            for old, new in ((192, 210), (240, 222)):
+            for old, new in ((192, 210), (216, 216), (240, 222)):
                 if code == f"compare8({old});":
-                    replace(name, pc-start, code, f"compare8({new});")
+                    replace(name, pc-start, code, f"uint8_t raw = A; A += view_x_offset; compare8({new}); A = raw;")
 
     # The following conditional branches consume only carry. The wrapped
     # intervals include partially visible 8x8 projectiles at all four edges.
-    for offset, old, carry in ((2, 8, "0"), (8, 164, "(uint8_t)(A + 39) < 247"),
+    for offset, old, carry in ((2, 8, "0"), (8, 164, "(uint8_t)(A + view_x_offset + 39) < 247"),
                                (14, 12, "0"), (20, 148, "(uint8_t)(A + view_y_offset - 1) < 167")):
         replace("drawProjectiles.endIf_A", offset, f"compare8({old});", f"CY = {carry};")
 

@@ -170,6 +170,9 @@ void scene_init(void) {
 
 void scene_step(unsigned keys) {
     uint8_t mode = rd(0xff9b);
+#ifdef WIDE_HUD
+    if (keys & 512) keys |= buttons_held & AIM_DOWN;
+#endif
     buttons_held = keys;
 #ifdef WIDE_HUD
     if (mode != 8 && (!wide_playfield() || rd(0xc463) || rd(0xd063))) wide_reset_ledge();
@@ -178,7 +181,8 @@ void scene_step(unsigned keys) {
     /* Down selects the angle while aiming. Keep it out of the original
        crouch/morph transition and remember it independently of the D-pad. */
     if (aim_enabled()) {
-        buttons_held = (buttons_held & ~192u) | ((keys & 128u) << 3);
+        buttons_held &= ~192u;
+        if (keys & 128u) buttons_held |= AIM_DOWN;
     }
 #endif
     unsigned budget = ((mode == 4 && !rd(0xd08e)) || mode == 7) ? 70224 : 0;

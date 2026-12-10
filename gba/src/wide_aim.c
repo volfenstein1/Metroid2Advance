@@ -16,7 +16,7 @@ static unsigned frame_index(void) {
     if (pose == 3) frame = 1 + ((rd(0xd022) < 48) ? rd(0xd022) >> 4 : 0);
     else if (pose == 4) frame = 5;
     else if (pose != 0) frame = 4;
-    unsigned left = !rd(0xd02b), down = !!(buttons_held & 1024);
+    unsigned left = !rd(0xd02b), down = !!(buttons_held & AIM_DOWN);
     return frame + 6*(left + 2*(down + 2*(rd(0xd04d) == 8)));
 }
 
@@ -41,14 +41,14 @@ unsigned emit_wide_pose(void) {
 void init_aim_shot(unsigned slot) {
     /* The original uses bytes 0..5 of each 16-byte projectile slot. */
     unsigned aim = aim_enabled();
-    wr(slot+6, aim ? ((buttons_held & 1024) ? 2 : 1) : 0);
+    wr(slot+6, aim ? ((buttons_held & AIM_DOWN) ? 2 : 1) : 0);
     if (!aim) return;
     unsigned frame = frame_index();
     int x = aim_muzzles[2*frame], y = aim_muzzles[2*frame+1];
     if (rd(0xd04d) == 4) {
         int spacing = ((int)(slot & 0x30)/16-1)*6;
         x += rd(0xd02b) ? spacing : -spacing;
-        y += (buttons_held & 1024) ? spacing : -spacing;
+        y += (buttons_held & AIM_DOWN) ? spacing : -spacing;
     }
     /* World origin to body center, plus OAM bias, minus half a shot. */
     wr(0xff98, 12+x);

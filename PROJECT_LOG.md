@@ -2,6 +2,26 @@
 
 Add dated entries at the top after a milestone, a test result, or a decision that affects the port. Record what changed, how it was checked, and what comes next. For a corrected interpretation of the disassembly, include the ROM bank and address plus the bytes or trace that support the correction.
 
+## 2026-12-10 — Advance v1.1.1
+
+This release includes the gunship firing, diagonal aiming and widescreen camera fixes. Applying the versioned BPS to World and stacking the IPS add-ons in either order reproduced the tested builds byte for byte. [Release and installation](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.1.1)
+
+## 2026-12-10 — Widescreen motion and terrain audit
+
+Captured 278 mGBA frames across the reported shaft’s two walls and two scrolling lab doors. The shaft terrain moved at most two pixels per frame as Samus walked and reversed direction. The right edge stayed filled and the left doorway retained its opening. At the horizontal lab door Samus briefly disappears behind the wall on both the independent World core and Advance. [Motion samples from all four scenes](verification/redux/camera-motion.png)
+
+The passage test now checks terrain along all four edges on every frame outside a door transition. Two apparent one-frame errors at the cave exit came from reading the next player position after drawing. An independent trace of mGBA’s displayed background origin confirmed the correct pose at frames 2613 and 2629. All four playtest configurations matched 639,496 terrain samples apiece. The final base, centered Redux and patch checks took 80.928 s together, overlapping the three add-on suites. The faithful passage separately matched all 2,708 states and playfields in 6.409 s. Visual investigation was untimed.
+
+The full faithful suite passed with the documented mGBA SCX timing correction. The World and native cores matched through the Queen, hatchling, ship return and complete 2:48 ending. An earlier run received SIGTERM. The successful retry was monitored for 958 s after startup. Startup and the interrupted run were untimed.
+
+## 2026-12-10 — Gunship firing, diagonal aim and shaft framing
+
+The Advance playtest addresses the three reports in [issue 1](https://github.com/volfenstein1/Metroid2Advance/issues/1). A 240-frame jumping and firing replay at the gunship went from 12 missed updates to zero. Tapping Down while holding L now keeps the downward diagonal through movement and firing. Releasing L resets the aim.
+
+The reported shaft matched 212 terrain tiles on World bank `$0C`, screen `$81`. Its scroll flags close the left, right and bottom edges. The camera now brings the right wall flush with the display, recovering 40 pixels of view. At the left alcove it leaves eight pixels for the aiming pose and repeats the room’s outer tile column there. The same camera offset positions scenery, sprites and projectile bounds. [Shaft comparison](verification/redux/shaft-camera.png)
+
+The focused shaft and door replay passed in 3.766 s. All four Advance configurations passed in mGBA, including 33,728 terrain samples per build. The base suite and patch checks took 74.221 s while the add-on suites ran in parallel. Exploration and diagnosis were untimed. The faithful ROM rebuilt byte for byte as verified Build 48. A fresh faithful campaign replay reached five remaining Metroids before termination, so its ending evidence comes from the archived Build 48 run. Elapsed time for the interrupted replay was not captured.
+
 ## 2026-12-10 — Advance v1.1.0
 
 The release packages the verified playtest base and both optional IPS add-ons. The README now traces the original game, disassembly, colorization, map projects, sprite and interface references, and verification tools to their authors. [Release and installation](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.1.0) · [Credits and influences](README.md#credits-and-influences)

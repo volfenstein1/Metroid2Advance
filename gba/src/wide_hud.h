@@ -64,7 +64,7 @@ static struct {
     struct scenery_plane plane[2];
     uint16_t entry[256];
     uint8_t hidden[512];
-    unsigned key, anchor, seed, edge_key;
+    unsigned key, anchor, seed, edge_key, edge_counts, edge_walls;
 } distant __attribute__((section(".ewram"), aligned(4)));
 
 /* A World warp rebases the camera before scrolling. The terrain behind
@@ -107,6 +107,7 @@ static void track_crossing(unsigned bank,unsigned cx,unsigned cy) {
 
 /* Keep the 160-line presentation camera inside the authored room. The
    gameplay camera still uses its original limits and drives collision. */
+int view_x_offset __attribute__((section(".ewram")));
 int view_y_offset __attribute__((section(".ewram")));
 static int room_y_offset(unsigned bank,unsigned cy) {
     unsigned screen=(rd(0xffc9)<<4)|(rd(0xffcb)&15);
@@ -120,6 +121,28 @@ static int room_y_offset(unsigned bank,unsigned cy) {
     if ((flags&8) && y>176) return y-176;
     if ((flags&4) && y<80) return y-80;
     return 0;
+}
+
+/* Keep the display inside the room until moving it any farther would crop
+   Samus's 64-pixel aiming sprite. Extend the wall across that last margin. */
+static int room_x_offset(unsigned bank, unsigned cx) {
+    unsigned d=crossing.direction, t=crossing.progress;
+    int offset=0;
+    if ((d==1 || d==2) && t<=160) {
+        offset=t<40 ? 40-(int)t : t>120 ? 120-(int)t : 0;
+        if (d==2) offset=-offset;
+    } else {
+        unsigned screen=(rd(0xffc9)<<4)|(rd(0xffcb)&15);
+        unsigned flags=cartridge[bank*0x4000+0x200+(screen&255)];
+        int x=rd(0xffca)+(int8_t)(cx-rd(0xffca));
+        if ((flags&2) && x<120) offset=x-120;
+        if ((flags&1) && x>136) offset=x-136;
+    }
+    if (!offset) return 0;
+    int samus=120+(int8_t)(world_word(0xffc2)+8-cx);
+    if (offset<0 && samus+offset<32) return samus>32 ? 32-samus : 0;
+    if (offset>0 && samus+offset>208) return samus<208 ? 208-samus : 0;
+    return offset;
 }
 
 /* Return the ROM screen for one streamed metatile. The tilemap itself
@@ -144,13 +167,13 @@ static const uint8_t *screen_pointer(unsigned bank,unsigned x,unsigned y) {
 
 /* The bank F surface screens around the ship open onto the night sky.
    The 256px map ring repeats underground, so also check the world row. */
-static inline unsigned open_surface_sky(unsigned x, unsigned y) {
+static inline __attribute__((target("arm"), always_inline)) unsigned open_surface_sky(unsigned x, unsigned y) {
     return x>=0x500 && x<0x800 && (y>>8)==7;
 }
 
 /* Seed the visible sky in screen-block order. Each DMA covers a whole
    row or the part of it on one side of a 256px world-screen boundary. */
-static void seed_surface_sky(unsigned left, unsigned top) {
+static __attribute__((target("arm"))) void seed_surface_sky(unsigned left, unsigned top) {
     for (unsigned dy=0; dy<32; dy++) {
         unsigned y=(top*2+dy)&511;
         for (unsigned dx=0; dx<32;) {
@@ -210,6 +233,8 @@ static __attribute__((target("arm"), noinline)) void prepare_details(enum scener
         }
         if (style==LAVA || (left==plane->left && top==plane->top)) continue;
 
+        unsigned sky_plane = depth==FAR && style==SURFACE && bank==15;
+        unsigned changed = 0;
         for (unsigned dy=0; dy<11; dy++) {
             unsigned y=(top+dy)&255;
             unsigned first=0, end=16;
@@ -221,24 +246,37 @@ static __attribute__((target("arm"), noinline)) void prepare_details(enum scener
             const uint8_t *blocks=0;
             for (unsigned dx=first; dx<end; dx++) {
                 unsigned x=(left+dx)&255;
+                unsigned index=(y&15)*64+2*(x&15);
+                /* The far surface layer contains only the repeating title
+                   stars. Camera motion often exposes the very same map cells. */
+                if (sky_plane) {
+                    unsigned sky = open_surface_sky(x*16, y*16);
+                    for (unsigned j=0; j<4; j++) {
+                        unsigned i=index+(j&1)+(j>>1)*32;
+                        unsigned entry=sky ? landing_sky[i] : 400;
+                        if (plane->map[i] != entry) {
+                            plane->map[i] = entry;
+                            changed = 1;
+                        }
+                    }
+                    continue;
+                }
                 if (dx==first || !(x&15)) blocks=screen_pointer(bank,x,y);
                 const uint8_t *tiles=0;
                 if (blocks) {
                     unsigned block=blocks[(y&15)*16+(x&15)];
                     tiles=ram+0x5a00+4*block;
                 }
-                unsigned index=(y&15)*64+2*(x&15);
                 for (unsigned j=0; j<4; j++) {
                     unsigned i=index+(j&1)+(j>>1)*32;
                     unsigned t=tiles ? tiles[j] : 0;
-                    plane->map[i] = detail_tiles[style][t]==depth+1 ? distant.entry[t] :
-                        depth==FAR && style==SURFACE && bank==15 && open_surface_sky(x*16,y*16) ? landing_sky[i] : 400;
+                    plane->map[i] = detail_tiles[style][t]==depth+1 ? distant.entry[t] : 400;
                 }
             }
         }
         plane->left=left;
         plane->top=top;
-        plane->dirty=1;
+        if (!sky_plane || changed) plane->dirty=1;
     }
 }
 
@@ -289,7 +327,7 @@ static void draw_recharge(unsigned show) {
     if (slot>=3) { obj[0]=0x200; return; }
     unsigned file=0xa000+64*slot;
     /* Follow the saved spot as the camera moves, even if Samus walks off. */
-    int x=(int)world_word(file+10)-(int)world_word(0xffca)+120+8-16;
+    int x=(int)world_word(file+10)-(int)world_word(0xffca)+120+8-16+view_x_offset;
     int y=(int)world_word(file+8)-(int)world_word(0xffc8)+80+view_y_offset+24-(int)age;
     if (x<=-32 || x>=240 || y<=-8 || y>=160) { obj[0]=0x200; return; }
     unsigned phase=age<4 || age>=32 ? 0 : age<8 || age>=28 ? 1 : 2;
@@ -491,13 +529,13 @@ static unsigned transfer_front;
 static enum scenery prepared_scenery, displayed_scenery;
 
 static unsigned front_page, front_hole, front_valid;
-static inline uint16_t front_entry(unsigned entry) {
+static inline __attribute__((target("arm"), always_inline)) uint16_t front_entry(unsigned entry) {
     return distant.hidden[entry & 511] ? 400 : entry;
 }
 
 /* Keep ordinary tile writes and breakable blocks in the prepared map.
    Only the columns owned by the widescreen edge streamer take precedence. */
-static __attribute__((noinline)) void room_tile_changed(unsigned index, unsigned entry) {
+static __attribute__((target("arm"), noinline)) void room_tile_changed(unsigned index, unsigned entry) {
     if (!front_valid || (index>>10)!=front_page) return;
     index &= 1023;
     if (((volatile uint16_t *)0x0600f000)[index] != 400) return;
@@ -505,7 +543,7 @@ static __attribute__((noinline)) void room_tile_changed(unsigned index, unsigned
     transfer_front = 1;
 }
 
-static void edge_tile_changed(volatile uint16_t *edges, unsigned i, unsigned entry) {
+static inline __attribute__((target("arm"), always_inline)) void edge_tile_changed(volatile uint16_t *edges, unsigned i, unsigned entry) {
     edges[i] = entry;
     if (!front_valid) return;
     if (entry == 400) entry = ((volatile uint16_t *)0x0600e000)[1024*front_page+i];
@@ -517,24 +555,45 @@ static void edge_tile_changed(volatile uint16_t *edges, unsigned i, unsigned ent
    Fill the outer columns on both sides in native VRAM from the current room and live
    metatile definitions. Breakable blocks in the original view stay under
    the cartridge's renderer. */
-static __attribute__((target("arm"), noinline)) void fill_view_edges(unsigned bank, unsigned cx, unsigned cy) {
+static __attribute__((target("arm"), noinline)) void fill_view_edges(unsigned bank, unsigned cx, unsigned cy, int offset) {
     unsigned old_key = distant.edge_key;
     static unsigned old_table;
     static uint16_t old_columns;
     unsigned left = ((cx - 120) & 4095) >> 4;
     unsigned right = ((cx + 119) & 4095) >> 4;
     unsigned top = ((cy - 80) & 4095) >> 4;
-    unsigned key = (bank << 24) | (left << 16) | (right << 8) | top;
+    /* During a door scroll, the same coordinates can name the source room. */
+    unsigned layout = bank | (crossing.direction << 4);
+    unsigned world_cx = cx + offset;
+    int left_count = 2 + (int8_t)(((world_cx-120)>>4)-left);
+    int right_count = 2 + (int8_t)(right-((world_cx+119)>>4));
+    unsigned screen = (rd(0xffc9)<<4)|(rd(0xffcb)&15);
+    unsigned walls = cartridge[bank*0x4000+0x200+(screen&255)] & 3;
+    if (!prepared_scenery || crossing.direction==1 || crossing.direction==2) walls=0;
+    unsigned border = (screen & 15)*16;
+    int outside_left = (int8_t)(border-left);
+    int outside_right = (int8_t)(right-border-15);
+    if ((walls&2) && outside_left > left_count) left_count = outside_left;
+    if ((walls&1) && outside_right > right_count) right_count = outside_right;
+    unsigned west = left_count > 0 ? left_count : 0;
+    unsigned east = right_count > 0 ? right_count : 0;
+    unsigned counts = west | (east << 8);
+    unsigned wall_key = (screen & 15) | (walls << 4);
+    unsigned key = (layout << 24) | (left << 16) | (right << 8) | top;
     unsigned table = world_word(0xd80d);
-    if (key == old_key && table == old_table) return;
+    if (key == old_key && table == old_table && counts == distant.edge_counts && wall_key == distant.edge_walls) return;
     unsigned previous_left = (old_key>>16)&255, previous_right = (old_key>>8)&255;
-    unsigned same_rows = (old_key & 0xff0000ff) == (key & 0xff0000ff) && table==old_table;
+    unsigned same_room = (old_key >> 24) == layout && table == old_table && distant.edge_walls == wall_key;
+    unsigned old_west=distant.edge_counts & 255, old_east=distant.edge_counts >> 8;
+    distant.edge_counts=counts;
+    distant.edge_walls=wall_key;
+    unsigned old_top = old_key & 255;
     old_table = table;
     distant.edge_key = key;
     volatile uint16_t *dst = (volatile uint16_t *)0x0600f000;
     unsigned columns = 0;
-    for (unsigned col = 0; col < 4; col++) {
-        unsigned x = col < 2 ? right-col : left+col-2;
+    for (unsigned col = 0; col < east+west; col++) {
+        unsigned x = col < east ? right-col : left+col-east;
         columns |= 1u << (x & 15);
     }
     const uint8_t *banks = area_tiles(table);
@@ -547,23 +606,38 @@ static __attribute__((target("arm"), noinline)) void fill_view_edges(unsigned ba
                 edge_tile_changed(dst,y+2*x+1,400);
             }
     }
-    for (unsigned col = 0; col < 4; col++) {
-        unsigned x = (col < 2 ? right-col : left+col-2) & 255;
+    for (unsigned col = 0; col < east+west; col++) {
+        unsigned x = (col < east ? right-col : left+col-east) & 255;
         /* A horizontal step usually exposes just one new column. Keep
            columns covering the same world coordinates in the same tileset. */
-        if (same_rows && (((x-previous_left)&255)<2 || ((previous_right-x)&255)<2))
-            continue;
+        unsigned start = 0, end = 11;
+        if (same_room && (((x-previous_left)&255)<old_west || ((previous_right-x)&255)<old_east)) {
+            int dy = (int8_t)(top - old_top);
+            if (!dy) continue;
+            /* In the same room the overlapping rows already describe these
+               world blocks. A door can remap them to a different screen. */
+            if (!crossing.direction && dy > 0 && dy < 11) start = 11-dy;
+            if (!crossing.direction && dy < 0 && dy > -11) end = -dy;
+        }
+        /* Extend the nearest authored wall column, including its openings,
+           when the sprite framing leaves a strip outside a closed edge. */
+        int local = (int8_t)(x-border);
+        unsigned source_x = (walls&2) && local<0 ? border :
+                            (walls&1) && local>=16 ? border+15 : x;
         const uint8_t *blocks=0;
-        for (unsigned row = 0; row <= 10; row++) {
+        for (unsigned row = start; row < end; row++) {
             unsigned y = (top+row) & 255;
-            if (!row || !(y&15)) blocks=screen_pointer(bank,x,y);
+            if (row==start || !(y&15)) blocks=screen_pointer(bank,source_x,y);
             unsigned index = (y&15)*64 + (x&15)*2;
-            if (!blocks) {
+            if (!blocks && !prepared_scenery) {
                 for (unsigned j=0; j<4; j++)
                     edge_tile_changed(dst,index+(j&1)+(j>>1)*32,400);
                 continue;
             }
-            unsigned block = blocks[(y&15)*16+(x&15)];
+            /* A missing ROM screen has no geometry to extend. These full
+               wall blocks belong to the currently loaded World tileset. */
+            unsigned block = blocks ? blocks[(y&15)*16+(source_x&15)] :
+                prepared_scenery==SURFACE ? 0x25 : prepared_scenery==LAVA ? 0x0e : 7;
             const uint8_t *tiles = ram+0x5a00+4*block;
             for (unsigned j = 0; j < 4; j++) {
                 unsigned t = tiles[j];
@@ -607,12 +681,17 @@ static void prepare_scenery(unsigned prewarm) {
     unsigned fade=rd(0xd07e);
     if ((fade!=0x93 && fade!=0xe7 && fade!=0xfb && fade!=0xff) ||
         (crossing.direction && fade==255)) prepared_scenery=NONE;
-    int offset=0;
+    int offset=0, horizontal=0;
     if ((lcd&0x90)==0x80 && !lcd_load_active && bank>=9 && bank<=15 &&
         shows_room(rd(0xff9b)) && rd(0xd08b)!=0x11 &&
-        !(crossing.direction && fade==255))
+        !(crossing.direction && fade==255)) {
         offset=room_y_offset(bank,cy);
-    if (!prewarm) view_y_offset=offset;
+        if (prepared_scenery) horizontal=room_x_offset(bank,cx);
+    }
+    if (!prewarm) {
+        view_x_offset=horizontal;
+        view_y_offset=offset;
+    }
     if (!prepared_scenery) {
         /* A palette flash or pause only suspends display. Keep the two
            tilemaps and their scrolling origin for the next gameplay frame. */
@@ -628,9 +707,10 @@ static void prepare_scenery(unsigned prewarm) {
         }
         return;
     }
+    cx-=horizontal;
     cy-=offset;
     prepare_details(prepared_scenery,bank,cx,cy);
-    fill_view_edges(bank, cx, cy);
+    fill_view_edges(bank, cx, cy, horizontal);
     if (prewarm) return;
     unsigned page = (lcd>>3)&1;
     unsigned bits = 0;
@@ -693,25 +773,27 @@ static void wide_window(enum scenery style) {
             cy-=view_y_offset;
             if (style == NONE) {
                 REG16(0x12) = REG16(0x1a) = cy-80;
-                fill_view_edges(bank, cx, cy);
+                fill_view_edges(bank, cx, cy, 0);
                 REG16(0x0e) = 30 << 8;
                 REG16(0x1c) = rd(0xff43) - VIEW_X;
                 REG16(0x1e) = cy-80;
             }
             REG16(0x48) = 0x1d12; /* edges on BG3, message on BG1 */
-            if (style != NONE) present_scenery(cx, cy);
+            if (style != NONE) present_scenery(cx-view_x_offset, cy);
         }
-        unsigned flags = cartridge[bank*0x4000 + 0x200 + (screen & 255)];
-        unsigned x = rd(0xffca);
-        if ((flags & 2) && x < 120) left = 120-x;
-        if ((flags & 1) && x > 136) right = 376-x;
-        unsigned d=crossing.direction, t=crossing.progress;
-        /* Open the seam as the camera travels and meet the normal room clip
-           at the far endpoint. Perpendicular walls keep their own bounds. */
-        if ((d==1 || d==2) && t<=160) {
-            unsigned ahead=t<40 ? 40-t : 0, behind=t>120 ? t-120 : 0;
-            left=d==1 ? behind : ahead;
-            right=240-(d==1 ? ahead : behind);
+        if (style == NONE) {
+            unsigned flags = cartridge[bank*0x4000 + 0x200 + (screen & 255)];
+            unsigned x = rd(0xffca);
+            if ((flags & 2) && x < 120) left = 120-x;
+            if ((flags & 1) && x > 136) right = 376-x;
+            unsigned d=crossing.direction, t=crossing.progress;
+            /* Open the seam as the camera travels and meet the normal room clip
+               at the far endpoint. Perpendicular walls keep their own bounds. */
+            if ((d==1 || d==2) && t<=160) {
+                unsigned ahead=t<40 ? 40-t : 0, behind=t>120 ? t-120 : 0;
+                left=d==1 ? behind : ahead;
+                right=240-(d==1 ? ahead : behind);
+            }
         }
     }
     REG16(0x42) = (left << 8) | right;
@@ -729,7 +811,7 @@ static void scenery_vblank(void) {
         int cx=world_word(0xffca),cy=world_word(0xffc8);
         cx+=(int8_t)(rd(0xc206)-(cx-80));
         cy+=(int8_t)(rd(0xc205)-(cy-72));
-        ambient_room(prepared_scenery,cx-120,cy-80-view_y_offset,tick);
+        ambient_room(prepared_scenery,cx-120-view_x_offset,cy-80-view_y_offset,tick);
     }
     if (prepared_scenery) {
         wide_window(prepared_scenery);
