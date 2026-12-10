@@ -833,13 +833,25 @@ static void check_scrolling_door(unsigned vertical) {
             fail("Could not mount scrolling door fixture");
         boot_to_game(g,true);
     }
-    unsigned seen=0, both_edges=0, visible_bottom=0;
-    for (unsigned i=0;i<75;i++) {
-        both(vertical ? 0 : 16);
+    unsigned seen=0, both_edges=0, visible_bottom=0, wall=0;
+    for (unsigned i=0;i<(vertical ? 75u : 160u);i++) {
+        both(vertical ? 0 : i<65 ? 16 : 32);
         expect_counter_position();
         equal_field(0xd00e,1);
         equal_field(0xffca,2);
         equal_field(0xffc8,2);
+        /* Walk east through the warp, then turn around and cross west.
+           Sample the outgoing wall before the final 2px/3px camera step.
+           It must stay intact while World installs the destination. */
+        if (!vertical) {
+            if (i==14 || i==84) wall=displayed_hash(i==14 ? 215 : 3,80,16,56);
+            if ((i>=15 && i<=23) || (i>=85 && i<=108)) {
+                unsigned eastbound=i<=23;
+                expect_field(0xd00e,1,eastbound ? 1 : 2);
+                if (displayed_hash(eastbound ? 213 : 0,80,16,56)!=wall)
+                    fail("Outgoing lab wall flickered during the stationary door handoff");
+            }
+        }
         if (!get(&world,0xd00e,1)) continue;
         seen++;
         for (unsigned x=0;x<240;x++)

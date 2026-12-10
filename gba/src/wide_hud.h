@@ -569,8 +569,20 @@ static __attribute__((target("arm"), noinline)) void fill_view_edges(unsigned ba
     int right_count = 2 + (int8_t)(right-((world_cx+119)>>4));
     unsigned screen = (rd(0xffc9)<<4)|(rd(0xffcb)&15);
     unsigned walls = cartridge[bank*0x4000+0x200+(screen&255)] & 3;
-    if (!prepared_scenery || crossing.direction==1 || crossing.direction==2) walls=0;
     unsigned border = (screen & 15)*16;
+    if (crossing.direction==1 || crossing.direction==2) {
+        /* World installs the warp destination over several stationary frames.
+           Keep extending the outgoing wall until the scroll actually starts. */
+        walls=0;
+        if (!crossing.progress) {
+            unsigned eastbound=crossing.direction==1;
+            unsigned source_screen=((crossing.source_y>>4)&240) |
+                (((crossing.source_x>>8)-eastbound)&15);
+            walls=cartridge[crossing.source_bank*0x4000+0x200+source_screen] & (eastbound ? 1 : 2);
+            border=((crossing.origin_x>>4)-16*eastbound)&255;
+        }
+    }
+    if (!prepared_scenery) walls=0;
     int outside_left = (int8_t)(border-left);
     int outside_right = (int8_t)(right-border-15);
     if ((walls&2) && outside_left > left_count) left_count = outside_left;

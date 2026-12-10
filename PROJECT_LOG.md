@@ -2,6 +2,12 @@
 
 Add dated entries at the top after a milestone, a test result, or a decision that affects the port. Record what changed, how it was checked, and what comes next. For a corrected interpretation of the disassembly, include the ROM bank and address plus the bytes or trace that support the correction.
 
+## 2026-12-10 — Advance v1.1.2 fixes horizontal door flicker
+
+At the lab warp from bank `$0D` to `$0E`, v1.1.1 released its rightmost wall tiles as soon as the door activated. The destination tilemap was still loading. At display pixel (218, 100), the wall disappeared on fixture frame 15 and the replacement appeared on frame 19. The widescreen renderer now uses the outgoing room’s wall flags and edge coordinates while the camera is stationary, releasing the edge when World starts the scroll. The same rule covers westbound warps. [Updated door recording](verification/redux/wide-doors.gif) · [Release and installation](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.1.2)
+
+A regression compares a 16 × 56 pixel wall strip to its outgoing image through nine stationary frames eastbound and 24 westbound. It fails on the released v1.1.1 BPS and passes on the corrected build. The focused shaft and door replay took 3.750 s. All four Advance configurations passed, including 639,496 passage terrain samples per build. The base, centered Redux and patch checks took 71.152 s together. The combined add-on replay initially started before its ROM finished rebuilding. Its rerun on the finished ROM passed in 49.838 s. All 38 samples in the updated animation matched fresh emulator frames. Exploration was untimed. The independent faithful campaign suite passed through the Queen, ship return and complete 2:48 ending in 22m07.015s.
+
 ## 2026-12-10 — Advance v1.1.1
 
 This release includes the gunship firing, diagonal aiming and widescreen camera fixes. Applying the versioned BPS to World and stacking the IPS add-ons in either order reproduced the tested builds byte for byte. [Release and installation](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.1.1)
