@@ -36,8 +36,6 @@ The screenshots and GIFs below were captured in mGBA. The passage labels and min
 
 ### Scenery and save platforms
 
-The widescreen camera stops at closed room edges. When Samus needs a little more space to aim beside a wall, the renderer extends the room’s own edge tiles into view. [First shaft before and after](verification/redux/shaft-camera.png)
-
 The title screen above tucks a small *Advance* beside the red II. At the landing site, grass sways beside the gunship while the distant stars scroll more slowly than the foreground. Underground, vines sway at nine locations. At seven overhangs, a drop occasionally falls and splashes on the ledge below.
 
 | Surface grass | Hanging vines |
@@ -84,7 +82,11 @@ The landing stars and recessed cave walls move slowly behind the foreground as S
 
 ![Surface and lava scenes showing foreground and background layers scrolling at different speeds](verification/redux/parallax-depths.gif)
 
-Scrolling rooms use the full 160-pixel screen height at the original pixel scale. At a floor or ceiling, the display camera shifts to keep the room in view. Energy, reserve tanks and missiles appear at upper left, with the remaining count to the left of the Metroid symbol at upper right. A solid missile icon means missiles are selected. Save and pickup text still use the original temporary message row. Authored room boundaries clip the scenery. During scrolling doors, the camera follows the passage across both rooms at widescreen scale. The Queen encounter uses its original framing.
+Scrolling rooms use the full 160-pixel screen height at the original pixel scale. At a floor or ceiling, the display camera shifts to keep the room in view. Energy, reserve tanks and missiles appear at upper left, with the remaining count to the left of the Metroid symbol at upper right. A solid missile icon means missiles are selected. Save and pickup text still use the original temporary message row. During scrolling doors, the camera follows the passage across both rooms at widescreen scale. The Queen encounter uses its original framing.
+
+At closed room edges, the camera shifts to show more of the room. When Samus needs extra space to aim in the left alcove, the renderer extends the shaft’s own wall tiles into the remaining eight pixels.
+
+![The first shaft in v1.1.0 and v1.1.1, showing the right wall reaching the display edge and the left doorway staying open](verification/redux/shaft-camera.png)
 
 | Widescreen HUD at the landing site | Camera following a door crossing |
 | --- | --- |
