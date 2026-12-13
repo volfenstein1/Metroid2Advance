@@ -55,8 +55,26 @@ int main(int argc, char **argv) {
     }
     int last_row = -1;
     unsigned descent = 0, lift = 0, previous_y = 1956;
+    uint8_t settled_hull[240*160];
     for (frame = 1; frame <= 180; ++frame) {
         step(&port, frame < 155 ? 1|8|16 : 0);
+        /* Inspect every displayed frame, including the first reveal and
+           the arrival-to-gameplay handoff. Tracking just the lowest hull
+           pixel misses a flash elsewhere on screen. Gold is hull-only. */
+        unsigned gold=0;
+        for (unsigned row=0; row<160; row++) {
+            for (unsigned col=0; col<240; col++) {
+                unsigned i=row*240+col;
+                unsigned hull=(port.pixels[256*row+col] & M_COLOR_WHITE)==M_RGB8_TO_NATIVE(0xe7ad63);
+                gold+=hull;
+                if (frame==162) settled_hull[i]=hull;
+                if (frame>162 && settled_hull[i]!=hull)
+                    fail("Settled hull flickered across arrival handoff");
+            }
+        }
+        /* Only the narrow engine pods enter before update 15. A stale
+           scroll on the first reveal used to flash 1,957 hull pixels. */
+        if (frame<15 && gold>64) fail("Hull flashed before descending into view");
         unsigned y = get(&port, 0xffc0, 2);
         unsigned x = get(&port, 0xffc2, 2);
         if (x != 1536 || get(&port, 0xff9b, 1) != 4) {

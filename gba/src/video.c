@@ -889,7 +889,7 @@ static __attribute__((noinline)) void begin_raster(void) {
 void write_window_y(uint8_t wy) {
     ram[0x7f4a] = wy;
 #ifdef WIDE_HUD
-    if (!arrival_frame || !displayed_scenery) REG16(0x16) = 0 - wy - VIEW_Y;
+    if (!displayed_arrival) REG16(0x16) = 0 - wy - VIEW_Y;
     if (!displayed_scenery && (!hud_playing() || rd(0xd08b) == 0x11 || rd(0xd00e)))
         REG16(0x1e) = 0 - wy - VIEW_Y;
 #else
@@ -1008,12 +1008,12 @@ void present_lcd(void) {
     } else {
         /* BG1 remains the cartridge's live message window. The other
            layers and their scroll registers were latched during VBlank. */
-        if (!arrival_frame) REG16(0x0a) = 3 | window_map << 8;
+        if (!displayed_arrival) REG16(0x0a) = 3 | window_map << 8;
     }
 #endif
     unsigned wx = rd(0xff4b), wy = rd(0xff4a);
 #ifdef WIDE_HUD
-    if (!arrival_frame || style == NONE) REG16(0x14) = 7 - wx - VIEW_X;
+    if (!displayed_arrival) REG16(0x14) = 7 - wx - VIEW_X;
     if (style == NONE) REG16(0x1c) = 7 - wx - VIEW_X;
 #else
     REG16(0x14) = REG16(0x1c) = 7 - wx - VIEW_X;
@@ -1039,9 +1039,9 @@ void present_lcd(void) {
     draw_wide_hud(playing && (lcd & 128));
     draw_recharge(playing && (lcd & 128));
     if (wide_projectile_fx_enabled) wide_present_projectile_fx((display & 0x1000) && (lcd & 2));
-    if (arrival_frame && playing && style == SURFACE) {
+    if (displayed_arrival && playing && style == SURFACE) {
         for (unsigned i=0; i<40; i++) {
-            if (arrival_frame<=arrival_lift) OAM[4*i]=0x200;
+            if (displayed_arrival<=arrival_lift) OAM[4*i]=0x200;
             else OAM[4*i+2] |= 1<<10;
         }
     }
@@ -1093,12 +1093,14 @@ void game_main(void) {
         while (REG16(6) >= 160) {}
         while (REG16(6) < 160) {}
 #ifdef WIDE_HUD
+        prepare_scenery(0);
+        scenery_vblank();
+        /* Publish scroll and maps before revealing the first room. Room
+           preparation can extend past VBlank on the initial file load. */
         if (first_room_display & 0x0100) {
             REG16(0) = first_room_display;
             first_room_display = 0;
         }
-        prepare_scenery(0);
-        scenery_vblank();
 #endif
         scene_vblank();
         /* During credits loading, present the LCD state reached by this

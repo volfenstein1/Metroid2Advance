@@ -528,6 +528,9 @@ static void draw_wide_hud(unsigned show) {
 static uint16_t room_front[1024] __attribute__((section(".ewram"), aligned(4)));
 static unsigned transfer_front;
 static enum scenery prepared_scenery, displayed_scenery;
+/* Keep the ship layer and its sprite policy together until the next VBlank.
+   Gameplay can finish the arrival while the current frame is still visible. */
+static unsigned displayed_arrival __attribute__((section(".ewram")));
 
 static unsigned front_page, front_hole, front_valid;
 static inline __attribute__((target("arm"), always_inline)) uint16_t front_entry(unsigned entry) {
@@ -916,9 +919,10 @@ static void scenery_vblank(void) {
         if (arrival_frame && prepared_scenery==SURFACE) {
             /* The camera can scroll as the lift rises, but the ship and
                hillside share the same world-space map throughout. */
-            if (arrival_frame<=2) prepare_arrival_maps();
+            if (!displayed_arrival) prepare_arrival_maps();
             present_arrival();
         }
     }
     displayed_scenery = prepared_scenery;
+    displayed_arrival = prepared_scenery==SURFACE ? arrival_frame : 0;
 }
