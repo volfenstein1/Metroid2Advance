@@ -47,7 +47,7 @@ gba/build/check-projectile-effects gba/build/metroid2-wide.gba \
 gba/build/check-projectile-effects gba/build/metroid2-wide.gba \
     gba/build/metroid2-wide-projectile-fx.gba --impact verification/passage/route.txt "$capture_dir"
 python3 verification/redux/projectile-gifs.py "$capture_dir" verification/redux/projectile-previews \
-    --sheet verification/redux/projectile-effects-preview.png
+    --sheet verification/redux/projectile-effects-preview.png --stills verification/redux/projectile-previews
 ```
 
 ## Fixture and verification
@@ -94,6 +94,6 @@ All 121 pairs in the encoded GIFs matched the emulator crops and playback timing
 
 | Artifact | SHA-256 |
 | --- | --- |
-| Advance-playtest.bps | `00236322b993c34d4de6c830c67d758cf0b83df863b0f9d33c04b3a05b72ecdf` |
+| Advance-playtest.bps | `b9b539f8eed7bb4a249a4383a92fea8fd15f021b3770ad813a733c50230e6d6f` |
 | Projectile-effects.ips | `6507e68b134e2d9db65e9117aba8005a2a3a435f6bb25db7686fa36bbe974418` |
-| Playtest ROM with Projectile Effects | `8837e18191dabe6d14fb59a3b36a7de932b901862dc0cd874f3304519eda7456` |
+| Playtest ROM with Projectile Effects | `e496d1716aabb8f6be891c1a2a3d362def7543af8a889d034caa1572ff17c3e1` |

@@ -339,12 +339,12 @@ static void draw_recharge(unsigned show) {
 #include "wide_ambient.h"
 
 enum { mini_tile=440, mini_marker_tile=456, mini_marker_obj=104, mini_bank=4,
-       mini_background=8, mini_grid, mini_copper, mini_outline, mini_passage, mini_marker };
+       mini_background=8, mini_grid, mini_fill, mini_outline, mini_passage, mini_marker };
 
 static void init_minimap(void) {
-    static const uint8_t swatches[]={survey_panel,survey_rule,survey_fill,survey_wall,survey_door,survey_player};
-    for (unsigned i=0;i<sizeof swatches;i++)
-        OBJ_PALETTE[16*mini_bank+mini_background+i]=colors_surface[swatches[i]];
+    static const uint16_t swatches[]={survey_black,survey_blue,survey_light_blue,survey_blue,survey_green,survey_white};
+    for (unsigned i=0;i<sizeof swatches/sizeof swatches[0];i++)
+        OBJ_PALETTE[16*mini_bank+mini_background+i]=swatches[i];
     volatile uint32_t *tiles=(volatile uint32_t *)0x06010000+mini_tile*8;
     for (unsigned i=0;i<16*8;i++) tiles[i]=0;
     for (unsigned i=0;i<8;i++) tiles[(mini_marker_tile-mini_tile)*8+i]=mini_marker*0x11111111u;
@@ -429,7 +429,7 @@ static void hud_char(unsigned slot, unsigned x, unsigned y, unsigned glyph) {
 /* Each room is an 8x8 Zero Mission HUD tile. The low four bits open
    continuous corridors. The next four cut a two-pixel door into a wall. */
 static void minimap_tile(unsigned i,unsigned edges) {
-    unsigned fill=edges&mini_visited ? mini_copper : mini_background;
+    unsigned fill=edges&mini_visited ? mini_fill : mini_background;
     unsigned wall=edges&mini_visited ? mini_outline : mini_grid;
     unsigned doors=edges>>4;
     volatile uint32_t *tile=(volatile uint32_t *)0x06010000+8*(mini_tile+i);

@@ -74,13 +74,15 @@ def make_comparison(raw, output, weapon, title):
                     duration=durations, loop=0, disposal=1)
 
 
-def make_sheet(raw, output):
+def make_sheet(raw, output, stills):
     # The same close-up in both rows keeps the original bolt as a size reference.
     panel_w, panel_h = 54 * 3, 40 * 3
     stride = panel_w + 10
     group_h = 2 * panel_h + 40
     sheet = Image.new("RGB", (78 + 3 * stride, 2 * group_h), (19, 25, 32))
     draw = ImageDraw.Draw(sheet)
+    if stills:
+        stills.mkdir(parents=True, exist_ok=True)
     for i, (weapon, title) in enumerate(WEAPONS.items()):
         x, y = 78 + (i % 3) * stride, (i // 3) * group_h
         draw.text((x, y + 3), title, fill=(232, 241, 249))
@@ -89,12 +91,18 @@ def make_sheet(raw, output):
         left, top, right, bottom = ImageChops.difference(*pair).getbbox()
         cx, cy = (left + right) // 2, (top + bottom) // 2
         crop = (cx - 27, cy - 20, cx + 27, cy + 20)
+        if stills:
+            pair[1].crop(crop).resize((216, 160), Image.Resampling.NEAREST).save(stills / f"{weapon}.png")
         for row, (label, frame) in enumerate(zip(("Standard", "Effects"), pair)):
             top = y + 21 + row * (panel_h + 4)
             if i % 3 == 0:
                 draw.text((10, top + panel_h // 2 - 7), label, fill=(174, 193, 212))
             sheet.paste(frame.crop(crop).resize((panel_w, panel_h), Image.Resampling.NEAREST), (x, top))
     sheet.save(output)
+    if stills:
+        # The crystal first reaches full size on impact fixture update 24.
+        _, impact = load_pair(raw, "ice-hit", 24)
+        impact.resize((480, 320), Image.Resampling.NEAREST).save(stills / "ice-hit.png")
 
 
 def main():
@@ -102,13 +110,16 @@ def main():
     parser.add_argument("raw", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--sheet", type=Path, help="also save the six-weapon still comparison")
+    parser.add_argument("--stills", type=Path, help="save individual effects crops alongside the comparison sheet")
     args = parser.parse_args()
+    if args.stills and not args.sheet:
+        parser.error("--stills requires --sheet")
     args.output.mkdir(parents=True, exist_ok=True)
     for weapon, title in WEAPONS.items():
         make_comparison(args.raw, args.output, weapon, title)
     make_comparison(args.raw, args.output, "ice-hit", "Ice Beam · Enemy impact")
     if args.sheet:
-        make_sheet(args.raw, args.sheet)
+        make_sheet(args.raw, args.sheet, args.stills)
 
 
 if __name__ == "__main__":

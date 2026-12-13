@@ -2,6 +2,12 @@
 
 Add dated entries at the top after a milestone, a test result, or a decision that affects the port. Record what changed, how it was checked, and what comes next. For a corrected interpretation of the disassembly, include the ROM bank and address plus the bytes or trace that support the correction.
 
+## 2026-12-13 — Matching minimap colors and beam effects gallery
+
+The HUD shares RGB555 colors with the pause map. The surface-return capture at input frame 2482 shows surveyed rooms, the cave door, and the blinking locator. All five HUD colors also appeared in the Tower pause-map screenshot. The README links each weapon still to its animation and shows the Ice impact on an enemy. Each flight still matched the captured framebuffer crop and contained the complete visible trail.
+
+The Advance and patch suites passed in 122.939 s, including the World comparison and all 120 add-on orders. The flight and impact captures passed. Capture and documentation time was unmeasured. [Maps](README.md#exploration-map) · [Effects gallery](README.md#beam-effects)
+
 ## 2026-12-13 — Metroid II Advance v1.2.0
 
 The release adds Gunship Arrival, Heavy Physics and Projectile Effects alongside the updated Ledge Hang and Slower Low-Health Beep patches. The README shows the new pause screens, opening sequence, compact Power echoes, ledge pull-up and gameplay HUD. The versioned downloads reconstructed the linked base and every add-on combination from World, including all 120 orders of the five patches. The release base and effects patches also passed the cave impact replay. The immediately preceding Advance and patch suites passed in 114.811 s. The faithful ROM matches the earlier full campaign build. Packaging and screenshot work were untimed. [Downloads and installation](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.2.0)

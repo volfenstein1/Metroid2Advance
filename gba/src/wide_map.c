@@ -237,12 +237,12 @@ enum { header_rule=19, footer_rule=146, view_left=1, view_right=131,
 static void map_colors(const uint16_t *surface) {
     volatile uint16_t *pal=(volatile uint16_t *)0x050001e0;
     /* CGA RGBI levels 00, 55, AA, FF rounded to GBA RGB555. */
-    pal[DARK]=0; pal[RULE]=21<<10; pal[FILL]=(31<<10)|(10<<5)|10;
-    pal[GREEN]=(10<<10)|(31<<5)|10; pal[WHITE]=0x7fff;
+    pal[DARK]=survey_black; pal[RULE]=survey_blue; pal[FILL]=survey_light_blue;
+    pal[GREEN]=survey_green; pal[WHITE]=survey_white;
     pal[GOLD]=(10<<10)|(31<<5)|31; pal[RED]=(10<<10)|(10<<5)|31;
     pal[SOFT]=(21<<10)|(21<<5)|21;
     pal[ARMOR_GOLD]=surface[53]; pal[ARMOR_RED]=surface[54];
-    pal[CANNON_GREEN]=surface[58]; pal[VISOR]=surface[survey_door];
+    pal[CANNON_GREEN]=surface[58]; pal[VISOR]=surface[61];
     pal[ARMOR_SHADOW]=surface[55]; pal[CANNON_SHADOW]=surface[59]; pal[HELMET_RED]=surface[62];
 }
 static void dot(int x,int y,unsigned ink) {

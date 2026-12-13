@@ -540,6 +540,10 @@ static unsigned minimap_ink(unsigned x,unsigned y) {
 static void expect_minimap(unsigned visited) {
     unsigned marker=0x07000000+8*104, map=marker+8;
     expect_counter_position();
+    static const unsigned palette[]={0x0000,0x5400,0x7d4a,0x5400,0x2bea,0x7fff};
+    for (unsigned i=0;i<sizeof palette/sizeof palette[0];i++)
+        if (port.core->busRead16(port.core,0x05000290+2*i)!=palette[i])
+            fail("Minimap palette differs from the pause map colors");
     if (port.core->busRead16(port.core,map)!=2 ||
         port.core->busRead16(port.core,map+2)!=(206|(2u<<14)) ||
         port.core->busRead16(port.core,map+4)!=(440|(4u<<12)))

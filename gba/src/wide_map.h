@@ -10,9 +10,9 @@ void wide_save_pillar_position(unsigned address);
 void map_pickup(unsigned item);
 void map_queen(void);
 void map_visit(void);
-/* Shared surface palette entries used by the survey and the gameplay HUD. */
-enum { survey_panel=27, survey_rule=26, survey_fill=6, survey_wall=5,
-       survey_door=61, survey_player=49 };
+/* Shared RGB555 colors for the pause maps and HUD minimap. */
+enum { survey_black=0, survey_blue=21<<10, survey_light_blue=(31<<10)|(10<<5)|10,
+       survey_green=(10<<10)|(31<<5)|10, survey_white=0x7fff };
 enum { mini_visited=256, mini_east=1, mini_west=2, mini_north=4, mini_south=8 };
 enum { mini_columns=4, mini_rows=3, mini_count=mini_columns*mini_rows,
        mini_player_col=(mini_columns-1)/2, mini_player_row=mini_rows/2 };

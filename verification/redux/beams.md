@@ -1,9 +1,11 @@
 # Beam screenshots
 
-The README gallery shows actual mGBA framebuffers from the captured Advance
+These baseline beam screenshots show actual mGBA framebuffers from the captured Advance
 development cartridge, SHA-256
 `fb984ecb2c50b8ec70cc7be8992f0ce785dd260c0d8e39326c6b96259d00728a`.
-Each image is the full 240 × 160 display enlarged 2× with nearest-neighbor
+For the optional trails and the Ice impact, see the [README effects gallery](../../README.md#beam-effects).
+
+Each baseline image is the full 240 × 160 display enlarged 2× with nearest-neighbor
 sampling. No projectile pixels were edited.
 
 The capture fixture boots a fresh file for each beam, steps right from the

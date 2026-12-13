@@ -4,19 +4,21 @@
 
 *Metroid II Advance* brings Samus’s expedition through SR388 to the Game Boy Advance. The Advance version uses the World cartridge as its reference for movement, combat, and room layouts. Its 240×160 display gives you a wider view of each cavern, with color scenery, diagonal aiming, an exploration map, and a Suit Status screen for switching beams.
 
+[Download v1.2.0](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.2.0) · [Installation](#build-your-copy-from-the-world-rom) · [Optional patches](#optional-patches) · [Beam gallery](#beam-effects) · [Walkthrough](#walkthrough) · [Build from source](#git-checkout)
+
+## Features
+
+- **Widescreen SR388.** The camera follows Samus through doors at the original pixel scale. Stars drift behind the gunship, cave walls scroll in parallax, and animated grass, drips and lava give each area its own motion. [Scenery and save platforms](#scenery-and-save-platforms)
+- **Maps that fill in as you explore.** The HUD tracks nearby rooms. Pause to pan across room contours or browse seven sectors, with markers for passages, pickups and defeated Metroids. [Map controls and screenshots](#exploration-map)
+- **Diagonal aim and beam switching.** Aim up or down while moving, hold R for missiles, or equip any collected beam from Suit Status. Attached Spider Ball travels faster around walls and ceilings. [Aiming and combat](#aiming-and-combat) · [Spider Ball](#spider-ball)
+
 ## New in v1.2.0
 
-Pan the blue-on-black room map with the D-pad, press **Select** to switch map styles, or open **Suit Status** with **B**. A yellow check marks your equipped beam. During play, the four-column minimap shows more of the route ahead, and Spider Ball moves faster along walls and ceilings.
+The redesigned pause screens bring room and sector maps, tank totals, and equipped-beam selection together. Three optional patches add a gunship landing on fresh files, heavier falls, and distinct projectile trails. [Compare the five add-ons](#optional-patches)
 
 | Room map at the Tower save platform | Suit Status with Plasma equipped |
 | --- | --- |
 | ![Blue room contours and a green save marker below the tank counts](verification/redux/save-platform-map.png) | ![Samus in Varia armor beside the beam list and its yellow equipment check](verification/redux/suit-status.png) |
-
-Three new add-ons let you change the opening, movement, and weapons independently. **Gunship Arrival** lands Samus on SR388 and raises her through the hatch. **Heavy Physics** gives jumps and walk-offs the same faster descent. **Projectile Effects** gives each weapon its own trail, from the Power Beam’s two amber echoes to a crystal that blooms when Ice hits an enemy.
-
-| Gunship Arrival on a fresh file | Power Beam with Projectile Effects off and on |
-| --- | --- |
-| ![The gunship descends and Samus rises through its hatch](verification/redux/gunship-arrival.gif) | ![The same shot with and without two small amber afterimages](verification/redux/projectile-previews/power.gif) |
 
 ## Build your copy from the World ROM
 
@@ -39,7 +41,7 @@ Apply any combination of these v1.2.0 IPS files to the GBA you built above. To c
 
 | Add-on | What changes |
 | --- | --- |
-| [Gunship Arrival](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Gunship-arrival.ips) | Play the landing and hatch lift when starting a fresh file. Continuing a save takes you directly to the save point. |
+| [Gunship Arrival](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Gunship-arrival.ips) | Play the landing and hatch lift when starting a fresh file. Continuing a save takes you directly to the save point. [Watch the landing](verification/redux/gunship-arrival.gif) |
 | [Heavy Physics](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Heavy-physics.ips) | Keep full jump height with a shorter hang at the apex. Samus accelerates the same way after a jump or a walk off a ledge. |
 | [Projectile Effects](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Projectile-effects.ips) | Add trails to all five beams and missiles, plus a crystal on Ice Beam enemy hits. |
 | [Ledge Hang](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Ledge-hang.ips) | Catch an edge, pull up, drop, or jump away. The pull-up uses a shorter animation with redrawn arm and cannon sprites. |
@@ -51,31 +53,9 @@ To build the patches locally, run `make -C gba -j4 patches` with Floating IPS in
 
 ## Inside the Advance version
 
-The screenshots and GIFs below were captured in mGBA.
-
 ### Scenery and save platforms
 
-The title screen above tucks a small *Advance* beside the red II. At the landing site, grass sways beside the gunship while the distant stars scroll more slowly than the foreground. Underground, vines sway at nine locations. At seven overhangs, a drop occasionally falls and splashes on the ledge below.
-
-| Surface grass | Hanging vines |
-| --- | --- |
-| ![Grass swaying beside the gunship, with a magnified view of the blades](verification/redux/ambient-previews/01-surface-grass.gif) | ![A hanging vine shifting between two poses](verification/redux/ambient-previews/02-hanging-vines.gif) |
-| **Cave drips** | **Laboratory pipes** |
-| ![A drop falling from an overhang and splashing on the ledge](verification/redux/ambient-previews/05-cave-drip.gif) | ![A faint highlight crossing the curved red end of a laboratory pipe](verification/redux/ambient-previews/06-laboratory-lights.gif) |
-
-Each liquid shore has one bubble pattern. Some bubbles swell and pop at the surface. Others rise from below and leave a ripple.
-
-| Surface pop | Rising bubble |
-| --- | --- |
-| ![A bubble swelling and bursting at the lava surface](verification/redux/ambient-previews/03-lava-surface.gif) | ![A submerged bubble rising to the shoreline and spreading into a ripple](verification/redux/ambient-previews/04-acid-bubbles.gif) |
-
-When Samus stands still on a save platform, she eases to the center and turns to face the screen. A teal outline frames the save prompt. Press **Start** to save. A mint-colored ring rises from her boots as her energy and missiles refill. Reloading the file returns her to the middle of the pillar. The two pillar lights hold steady for a moment, then resume their slow pulse.
-
-![Samus facing forward at the center of the Tower save platform](verification/redux/save-platform.png)
-
-| Samus recharging | Pillar lights after a save |
-| --- | --- |
-| ![A recharge ring climbing from Samus’s boots as the HUD refills](verification/redux/save-recharge.gif) | ![The two front windows of the save pillar settling after recharge](verification/redux/ambient-previews/08-save-platform.gif) |
+Grass stirs beside the gunship, drops splash on cave ledges, and bubbles break at the lava’s surface. At a save pillar, Samus steps to the center and faces the screen. Press **Start** to save and watch the recharge ring climb as her energy and missiles refill. [Ambient animations](verification/redux/ambient-previews/) · [Save and recharge](verification/redux/save-recharge.gif) · [Parallax layers](verification/redux/parallax-sources.md)
 
 ### Exploration map
 
@@ -83,7 +63,7 @@ Press **Start** to open the room map. It draws the contours of the rooms Samus h
 
 A bright green arrow marks each recorded passage between sectors. Explored rooms appear in blue on black. The sector view uses 8×8 blocks with openings where the surveyed rooms connect. Samus’s helmet marks her position in either style. A hollow yellow circle marks an available item and a solid green dot marks a collected one.
 
-The gameplay minimap above the Metroid counter spans four columns and three rows. Samus occupies the second column, leaving room for two surveyed screens to the east. Explored corridors use copper fill and gold walls. Green openings mark surveyed doors, and a pale square blinks over Samus’s room.
+The gameplay minimap above the Metroid counter spans four columns and three rows. Samus occupies the second column, leaving room for two surveyed screens to the east. In the current source build, the minimap uses the pause map’s black background, light-blue rooms, dark-blue outlines and bright-green passages. A white square blinks over Samus’s room. The v1.2.0 download uses the earlier copper palette.
 
 | Room and sector maps at the first cave | Minimap during play |
 | --- | --- |
@@ -93,22 +73,15 @@ The gameplay minimap above the Metroid counter spans four columns and three rows
 
 Press **B** from either map to see Samus’s suit, collected upgrades, current energy, and missiles. Use **Up / Down** to browse the beam list and **A** to equip a collected beam. Press **B** to return to the map or **Start** to resume play. The bright green cursor highlights a beam, and the yellow check marks the one Samus will fire.
 
-
 ### Camera and HUD
 
 The landing stars and recessed cave walls move slowly behind the foreground as Samus walks. Along the lava shoreline, bright flecks drift across the darker liquid. Each room keeps its own colors through a door fade. [Parallax artwork sources by room](verification/redux/parallax-sources.md)
 
-![Surface and lava scenes showing foreground and background layers scrolling at different speeds](verification/redux/parallax-depths.gif)
-
 Scrolling rooms use the full 160-pixel screen height at the original pixel scale. At a floor or ceiling, the display camera shifts to keep the room in view. Energy, reserve tanks and missiles appear at upper left, with the remaining count to the left of the Metroid symbol at upper right. A solid missile icon means missiles are selected. Save and pickup text still use the original temporary message row. During scrolling doors, the camera follows the passage across both rooms at widescreen scale. The Queen encounter uses its original framing.
 
-At closed room edges, the camera shifts to show more of the room. When Samus needs extra space to aim in the left alcove, the renderer extends the shaft’s own wall tiles into the remaining eight pixels.
-
-![The first shaft in v1.1.0 and v1.1.1, showing the right wall reaching the display edge and the left doorway staying open](verification/redux/shaft-camera.png)
-
-| Widescreen HUD at the landing site | Camera following a door crossing |
+| Landing-site HUD | Inside the first cave |
 | --- | --- |
-| ![Samus beside the gunship with energy, missiles, and the Metroid count in the upper corners](verification/redux/wide-ship.png) | ![The widescreen camera tracking Samus between rooms](verification/redux/wide-doors.gif) |
+| ![Samus beside the gunship with the blue minimap above the Metroid count](verification/redux/wide-ship.png) | ![Samus firing in the first cave with the same blue minimap](verification/redux/wide-cave.png) |
 
 All six energy tanks raise Samus’s capacity, giving her up to 699 energy. Loading an older save that already records all six pickups restores the sixth tank and preserves her current energy.
 
@@ -133,35 +106,34 @@ On the opposite side, roll left under the hull, stand up, and jump back to the r
 
 Hold **L** to aim diagonally up. While holding **L**, tap **Down** to aim diagonally down or **Up** to aim diagonally up again. Press **B** to fire the selected beam or missile. Samus can aim while standing, running, or jumping.
 
-![In-game poses for diagonal aiming with the beam and missile cannon](verification/redux/advance-diagonal-aim.png)
+Hold **R** for missiles and press **B** to fire. Release **R** to restore the previous beam. **Select** toggles missiles, and **L + R + B** fires a diagonal missile. Frozen enemies turn ice blue. [Aiming poses](verification/redux/advance-diagonal-aim.png) · [Beam and missile controls](verification/redux/cannon.md)
 
-All five beams are shown below firing diagonally from the same position. These mGBA captures use a fixture to equip each weapon, then fire through normal controls. [Capture procedure](verification/redux/beams.md)
+### Beam effects
 
-| Power Beam | Ice Beam |
-| --- | --- |
-| ![Samus firing the yellow Power Beam diagonally upward](verification/redux/beam-power.png) | ![Samus firing the pale-blue Ice Beam diagonally upward](verification/redux/beam-ice.png) |
-| **Wave Beam** | **Spazer Beam** |
-| ![The blue Wave Beam following its oscillating diagonal path](verification/redux/beam-wave.png) | ![Three orange Spazer projectiles spreading across the diagonal](verification/redux/beam-spazer.png) |
-| **Plasma Beam** | |
-| ![The green segmented Plasma Beam traveling diagonally upward](verification/redux/beam-plasma.png) | |
+These mGBA screenshots show the optional **Projectile Effects** patch in action. Select a shot to see it in motion alongside the standard projectile.
 
-Hold **R** to equip missiles and press **B** to fire. Release **R** to restore the beam you were using. **Select** still switches weapons, and **L + R + B** fires a diagonal missile.
+| Power · two amber echoes | Ice · frost grains | Wave · violet ribbon |
+| --- | --- | --- |
+| [![Power bolt followed by two small amber copies](verification/redux/projectile-previews/power.png)](verification/redux/projectile-previews/power.gif) | [![Ice bolt trailing pale frost grains](verification/redux/projectile-previews/ice.png)](verification/redux/projectile-previews/ice.gif) | [![Violet ribbon following the Wave Beam’s oscillation](verification/redux/projectile-previews/wave.png)](verification/redux/projectile-previews/wave.gif) |
+| **Spazer · three copper trails** | **Plasma · green filament** | **Missile · flame and smoke** |
+| [![Three Spazer bolts leaving short copper trails](verification/redux/projectile-previews/spazer.png)](verification/redux/projectile-previews/spazer.gif) | [![Green filament connecting the Plasma Beam segments](verification/redux/projectile-previews/plasma.png)](verification/redux/projectile-previews/plasma.gif) | [![Missile with a flame and curling smoke](verification/redux/projectile-previews/missile.png)](verification/redux/projectile-previews/missile.gif) |
 
-Samus and enemies flash warm colors when hit. Frozen enemies turn ice blue. The gunship has copper plating and cool engine glass, and the first cave uses slate-blue stone.
+Ice also forms a six-point crystal on enemy contact. Select the cave screenshot to watch it grow and splinter. [Compare all six weapons](verification/redux/projectile-effects.md)
 
-These mGBA captures show the same cave enemy before and after the freeze regression fixture applies its frozen state.
-
-| Normal enemy | Frozen enemy |
-| --- | --- |
-| ![Orange cave enemy above Samus before freezing](verification/redux/enemy-normal.png) | ![The same cave enemy shaded ice blue while frozen](verification/redux/enemy-frozen.png) |
-
-![Samus firing in the slate-blue stone passage of the first cave](verification/redux/wide-cave.png)
+[![A six-point ice crystal at the enemy in the first cave, with the blue minimap above](verification/redux/projectile-previews/ice-hit.png)](verification/redux/projectile-previews/ice-hit.gif)
 
 ### Spider Ball
 
 Once collected, press **Down** in Morph Ball form to activate Spider Ball, then hold a direction to follow walls and ceilings. Press **A** to detach. Attached movement averages 1.75 pixels per update, slightly slower than normal Morph Ball’s 2 pixels. Each pixel still checks surface contact so Samus follows small corners. [Movement verification](verification/redux/spider.md)
 
-## Play through the first Chozo ruins
+## Walkthrough
+
+Follow the recorded route from the gunship through the Queen fight and the return to the surface. [Area and upgrade checklist](verification/finish-game/area-checklist.md) · [Ending route](verification/finish-game/README.md)
+
+<details>
+<summary>Show the full route and checkpoint links (spoilers)</summary>
+
+### Play through the first Chozo ruins
 
 Start a fresh file at the ship, defeat the first Alpha Metroid, and cross the passage drained by the quake. In the first Chozo ruins, open the missile door to collect Bombs. Use a bomb in the narrow tunnel above the gun turret to reach the first Energy Tank. Jump onto the ruins save pillar and press Start when the prompt appears. Reopening file 1 restores the upgrades. [Playthrough checkpoints](verification/first-ruins/README.md)
 
@@ -169,13 +141,13 @@ From the ruins save, the missile tank beneath the Bombs statue supplies enough s
 
 To reach the next three Alphas, take the lower exit from the fork west of the ruins. The wall tunnel hides an energy refill. The Gulluggs in the sand drop missiles. Each Alpha takes five hits. When the HUD reaches 34, return to the large cavern, descend through the opening at its base and enter the next cavern. The recorded route returns to the first pillar to save. [Second quake and drained cavern](verification/second-quake/README.md)
 
-## Reach the second Chozo ruins
+### Reach the second Chozo ruins
 
 From the 34-Metroid save, keep five missiles for the Alpha beyond the drained shaft. Follow the descending passage to the right, jump around the shelf above the acid, then roll left through the narrow tunnel. Climb the west wall of the next shaft with Spider Ball and jump across the floating Septoggs. Defeat the Alpha, continue left into the ruins and press Start on the first pillar inside. File 1 reopens there with 33 Metroids. [Sixth Alpha and second ruins save](verification/second-ruins/README.md)
 
 From that eastern pillar, go west past the floor turret and the other save pillar. Drop through the broken bridge and take the submerged passage to the right. Use Spider Ball on the right wall of the shaft to reach the missile tank. Drop through the staggered gaps, defeat the Alpha and climb the pipe beyond it. Five missiles open the door to an empty Chozo statue. Bomb the floor near the door, follow the low passage to the left and bomb through the pile of orbs. Shoot down at the orb between the two solid blocks to reveal the Varia Suit. The return route saves at the western pillar with 32 Metroids remaining. [Varia Suit route and reload](verification/varia-suit/README.md)
 
-## Defeat the first Gamma
+### Defeat the first Gamma
 
 Carry at least ten missiles from the western pillar. The recorded supply run collects two five-missile drops from the Senjoos outside the east entrance. Leave through the west door, cross the broken bridge and use Spider Ball to reach the entrance on the west wall. Descend the shaft and take the lower right exit, then follow the ceiling of the next passage over the acid pools. The Alpha at the far end evolves into a Gamma and takes ten missile hits. Return through the upper shaft exit and save at the western pillar with 31 Metroids displayed. [First Gamma route and reload](verification/first-gamma/README.md)
 
@@ -183,7 +155,7 @@ From that save, take 20 or more missiles into the lower nesting grounds. Turn le
 
 From the 28-Metroid save, take at least ten missiles up the west wall. Defeat the Alpha above the wall, drop onto the ruins roof and bomb the boulder to enter the second Alpha chamber. After the hatch and fight, wait for the third quake and return to the western pillar to save with 26 Metroids. From that save, leave the ruins to the east, descend the drained shaft and roll left through the tunnel at the bottom into the next cavern. [Third quake, save and crossing](verification/third-quake/README.md)
 
-## Collect the Space Jump
+### Collect the Space Jump
 
 Beyond the drained shaft, take the lower east passage, cross the narrow tunnels and climb to the upper exit of the long shaft. At the third ruins, climb the west wall, shoot down through the sand and take the passage left to the Chozo statue. Break its orb to collect the Space Jump. On the way out, press A during the descent of a spin jump to rise again. Use repeated jumps to get above the roof and drop through the opening on the east side. Save at the pillar below the sand. [Space Jump route and reload](verification/space-jump/README.md)
 
@@ -207,9 +179,11 @@ Replenish missiles outside the ruins and energy beneath the cleared Gamma shaft.
 
 From the 17-Metroid save, refill missiles, cross the roof and descend the east exterior wall. Collect the third Energy Tank and the missile expansion, then reach the remaining Gamma in the upper exterior shaft. Defeat it to trigger the fourth quake and return to the pillar with 16 Metroids. The reloaded save restores 204 energy and 80 missiles. Backtrack through the winding tunnels to the older cavern; the quake opens the dry western shaft below the husk. [Fourth quake and passage comparison](verification/fourth-quake/README.md)
 
-## Reach the ending
+### Reach the ending
 
 From the 16-Metroid pillar, replenish energy before entering the newly drained passages. The Tower route collects Screw Attack and a fourth Energy Tank. After the last Alpha and four Omegas, take Ice Beam and missiles into the final nest. Freeze the eight larvae, defeat the Queen, and follow the hatchling back to the surface. Drop through the hatch on top of Samus’ ship to start the credits. The recorded ending shows **2:48**. [Ending route and verification](verification/finish-game/README.md) · [Area and upgrade checklist](verification/finish-game/area-checklist.md)
+
+</details>
 
 ## Credits and influences
 
