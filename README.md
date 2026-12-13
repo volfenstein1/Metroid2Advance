@@ -6,19 +6,33 @@
 
 [Download v1.2.0](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.2.0) · [Installation](#build-your-copy-from-the-world-rom) · [Optional patches](#optional-patches) · [Beam gallery](#beam-effects) · [Walkthrough](#walkthrough) · [Build from source](#git-checkout)
 
+## New in v1.2.0
+
+### Optional patches
+
+Three new add-ons let you choose how Samus lands, moves, and fires. Apply any combination to your patched v1.2.0 GBA in any order. [Base patch and installation](#build-your-copy-from-the-world-rom)
+
+| New add-on | In the game | Download |
+| --- | --- | --- |
+| **Gunship Arrival** | Start a fresh file with the gunship descending onto its struts. The hatch lift raises Samus onto the roof. [Watch the landing](verification/redux/gunship-arrival.gif) | [Download Gunship Arrival IPS](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Gunship-arrival.ips) |
+| **Heavy Physics** | Samus reaches her usual jump height, spends less time at the apex, and accelerates into the same fall when she walks off a ledge. [Jump and fall measurements](verification/redux/heavy-physics.md) | [Download Heavy Physics IPS](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Heavy-physics.ips) |
+| **Projectile Effects** | Each beam and missile leaves its own trail, from two amber Power echoes to curling missile smoke. Ice hits bloom into a six-point crystal. [See the beam gallery](#beam-effects) | [Download Projectile Effects IPS](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Projectile-effects.ips) |
+
+The two returning add-ons work with all three. **Ledge Hang** gains a shorter pull-up animation and redrawn arm and cannon sprites. **Slower Low-Health Beep** spaces out repeat warnings after the first alert. [Ledge Hang IPS](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Ledge-hang.ips) · [Slower Low-Health Beep IPS](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Slower-low-health-beep.ips)
+
+### In the base game
+
+The redesigned pause screens bring room and sector maps, tank totals, and equipped-beam selection together.
+
+| Room map at the Tower save platform | Suit Status with Plasma equipped |
+| --- | --- |
+| ![Blue room contours and a green save marker below the tank counts](verification/redux/save-platform-map.png) | ![Samus in Varia armor beside the beam list and its yellow equipment check](verification/redux/suit-status.png) |
+
 ## Features
 
 - **Widescreen SR388.** The camera follows Samus through doors at the original pixel scale. Stars drift behind the gunship, cave walls scroll in parallax, and animated grass, drips and lava give each area its own motion. [Scenery and save platforms](#scenery-and-save-platforms)
 - **Maps that fill in as you explore.** The HUD tracks nearby rooms. Pause to pan across room contours or browse seven sectors, with markers for passages, pickups and defeated Metroids. [Map controls and screenshots](#exploration-map)
 - **Diagonal aim and beam switching.** Aim up or down while moving, hold R for missiles, or equip any collected beam from Suit Status. Attached Spider Ball travels faster around walls and ceilings. [Aiming and combat](#aiming-and-combat) · [Spider Ball](#spider-ball)
-
-## New in v1.2.0
-
-The redesigned pause screens bring room and sector maps, tank totals, and equipped-beam selection together. Three optional patches add a gunship landing on fresh files, heavier falls, and distinct projectile trails. [Compare the five add-ons](#optional-patches)
-
-| Room map at the Tower save platform | Suit Status with Plasma equipped |
-| --- | --- |
-| ![Blue room contours and a green save marker below the tank counts](verification/redux/save-platform-map.png) | ![Samus in Varia armor beside the beam list and its yellow equipment check](verification/redux/suit-status.png) |
 
 ## Build your copy from the World ROM
 
@@ -35,21 +49,7 @@ flips --apply Metroid-II-Advance-v1.2.0.bps "Metroid II - Return of Samus (World
 
 The v1.2.0 output is 2,110,676 bytes. Its SHA-256 is `041527bc0577f7f4c80702f4c2197eed293c83f3b138e09ed21a62e37f988bb0`. [Release notes](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.2.0)
 
-## Optional patches
-
-Apply any combination of these v1.2.0 IPS files to the GBA you built above. To combine add-ons, use the output of each patch as the input for the next. All five work together in any order.
-
-| Add-on | What changes |
-| --- | --- |
-| [Gunship Arrival](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Gunship-arrival.ips) | Play the landing and hatch lift when starting a fresh file. Continuing a save takes you directly to the save point. [Watch the landing](verification/redux/gunship-arrival.gif) |
-| [Heavy Physics](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Heavy-physics.ips) | Keep full jump height with a shorter hang at the apex. Samus accelerates the same way after a jump or a walk off a ledge. |
-| [Projectile Effects](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Projectile-effects.ips) | Add trails to all five beams and missiles, plus a crystal on Ice Beam enemy hits. |
-| [Ledge Hang](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Ledge-hang.ips) | Catch an edge, pull up, drop, or jump away. The pull-up uses a shorter animation with redrawn arm and cannon sprites. |
-| [Slower Low-Health Beep](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Slower-low-health-beep.ips) | Hear the first warning immediately below 50 energy. Repeat warnings use four times the original interval. |
-
-[Weapon animations](verification/redux/projectile-effects.md#gif-comparisons) · [Jump and fall measurements](verification/redux/heavy-physics.md)
-
-To build the patches locally, run `make -C gba -j4 patches` with Floating IPS installed. The files are written to `releases/playtest/`. Run `make -C gba -j4 check-patches` to verify the add-ons.
+To add an optional IPS, use the resulting GBA as the input. For each additional IPS, patch the output of the previous step. [Choose your add-ons](#optional-patches)
 
 ## Inside the Advance version
 
@@ -226,6 +226,8 @@ mgba-qt gba/build/metroid2-wide.gba
 ```
 
 The build uses GNU Make 4.3 or later, RGBDS 1.0.4, Python 3.11 or later for the native build scripts, and Clang, LLD and llvm-objcopy with ARM7TDMI support. With a host C compiler and mGBA development files installed, run `make -C gba -j4 check-wide` to verify the Advance version’s controls, maps, save platforms, and widescreen display.
+
+To build the patch files locally, run `make -C gba -j4 patches` with Floating IPS installed. The files are written to `releases/playtest/`. Run `make -C gba -j4 check-patches` to verify the add-ons.
 
 ## Workspace
 
