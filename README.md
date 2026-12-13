@@ -14,7 +14,7 @@ Three new add-ons let you choose how Samus lands, moves, and fires. Apply any co
 
 | New add-on | In the game | Download |
 | --- | --- | --- |
-| **Gunship Arrival** | Start a fresh file with the gunship descending onto its struts. The hatch lift raises Samus onto the roof. [Watch the landing](verification/redux/gunship-arrival.gif) | [Download Gunship Arrival IPS](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Gunship-arrival.ips) |
+| **Gunship Arrival** | Start a fresh file with the gunship descending onto its struts. The hatch lift raises Samus onto the roof.<br>![The gunship lands on SR388 and Samus rises through the hatch](verification/redux/gunship-arrival.gif) | [Download Gunship Arrival IPS](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Gunship-arrival.ips) |
 | **Heavy Physics** | Samus reaches her usual jump height, spends less time at the apex, and accelerates into the same fall when she walks off a ledge. [Jump and fall measurements](verification/redux/heavy-physics.md) | [Download Heavy Physics IPS](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Heavy-physics.ips) |
 | **Projectile Effects** | Each beam and missile leaves its own trail, from two amber Power echoes to curling missile smoke. Ice hits bloom into a six-point crystal. [See the beam gallery](#beam-effects) | [Download Projectile Effects IPS](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Projectile-effects.ips) |
 
