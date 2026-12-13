@@ -2,13 +2,13 @@
 
 Add dated entries at the top after a milestone, a test result, or a decision that affects the port. Record what changed, how it was checked, and what comes next. For a corrected interpretation of the disassembly, include the ROM bank and address plus the bytes or trace that support the correction.
 
-## 2026-12-13 — Gunship Arrival flicker correction and v1.3.0 preparation
+## 2026-12-13 — Gunship Arrival flicker correction and v1.2.1 preparation
 
 The first visible arrival frame revealed the hull before publishing its scroll. At the end of the lift, clearing the gameplay phase let message-window writes replace the still-visible ship scroll. Publishing scenery before revealing the room and latching its displayed arrival phase until VBlank removes both flashes. New pixel assertions fail on the preceding playtest at updates 3 and 170 and pass on the corrected arrival-only, all-options and reconstructed-patch cartridges. [Cause and verification](verification/redux/arrival.md) · [Updated capture](verification/redux/gunship-arrival.gif)
 
 Development elapsed time was 164.399 s, including initial builds and focused iterations; it partly overlaps the final focused check. Final arrival, all-options, applied-patch and capture checks took 2.330, 4.365, 2.403 and 4.583 s. Advance and patch suites passed in 123.632 s, including all 120 five-add-on orders. Initial reading and later packaging/documentation were untimed. The full faithful campaign replay is running with the documented reference SCX correction. Its ROM is byte-identical to archived Build 48. Physical GBA verification remains untested.
 
-The v1.3.0 package contains a matching base BPS and five IPS add-ons, plus SHA-256 checksums. Rebuild from World before applying the v1.3.0 add-ons when upgrading from v1.2.0. The release includes the previously source-only minimap palette correction.
+The v1.2.1 package contains a matching base BPS and five IPS add-ons, plus SHA-256 checksums. Rebuild from World before applying the v1.2.1 add-ons when upgrading from v1.2.0. The release includes the previously source-only minimap palette correction.
 
 ## 2026-12-13 — Matching minimap colors and beam effects gallery
 

@@ -4,23 +4,23 @@
 
 *Metroid II Advance* brings Samus’s expedition through SR388 to the Game Boy Advance. The Advance version uses the World cartridge as its reference for movement, combat, and room layouts. Its 240×160 display gives you a wider view of each cavern, with color scenery, diagonal aiming, an exploration map, and a Suit Status screen for switching beams.
 
-[Download v1.3.0](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.3.0) · [Installation](#build-your-copy-from-the-world-rom) · [Optional patches](#optional-patches) · [Beam gallery](#beam-effects) · [Walkthrough](#walkthrough) · [Build from source](#git-checkout)
+[Download v1.2.1](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.2.1) · [Installation](#build-your-copy-from-the-world-rom) · [Optional patches](#optional-patches) · [Beam gallery](#beam-effects) · [Walkthrough](#walkthrough) · [Build from source](#git-checkout)
 
-## New in v1.3.0
+## New in v1.2.1
 
 Gunship Arrival now descends and hands control to Samus without the one-frame ship flashes. The minimap also shares the pause map’s blue and green colors. [Arrival fix and verification](verification/redux/arrival.md)
 
 ### Optional patches
 
-Three add-ons let you choose how Samus lands, moves, and fires. Apply any combination to your patched v1.3.0 GBA in any order. [Base patch and installation](#build-your-copy-from-the-world-rom)
+Three add-ons let you choose how Samus lands, moves, and fires. Apply any combination to your patched v1.2.1 GBA in any order. [Base patch and installation](#build-your-copy-from-the-world-rom)
 
 | Add-on | In the game | Download |
 | --- | --- | --- |
-| **Gunship Arrival** | Start a fresh file with the gunship descending onto its struts. The hatch lift raises Samus onto the roof.<br>![The gunship lands on SR388 and Samus rises through the hatch](verification/redux/gunship-arrival.gif) | [Download Gunship Arrival IPS](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.3.0/Metroid-II-Advance-v1.3.0-Gunship-arrival.ips) |
-| **Heavy Physics** | Samus reaches her usual jump height, spends less time at the apex, and accelerates into the same fall when she walks off a ledge. [Jump and fall measurements](verification/redux/heavy-physics.md) | [Download Heavy Physics IPS](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.3.0/Metroid-II-Advance-v1.3.0-Heavy-physics.ips) |
-| **Projectile Effects** | Each beam and missile leaves its own trail, from two amber Power echoes to curling missile smoke. Ice hits bloom into a six-point crystal. [See the beam gallery](#beam-effects) | [Download Projectile Effects IPS](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.3.0/Metroid-II-Advance-v1.3.0-Projectile-effects.ips) |
+| **Gunship Arrival** | Start a fresh file with the gunship descending onto its struts. The hatch lift raises Samus onto the roof.<br>![The gunship lands on SR388 and Samus rises through the hatch](verification/redux/gunship-arrival.gif) | [Download Gunship Arrival IPS](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.1/Metroid-II-Advance-v1.2.1-Gunship-arrival.ips) |
+| **Heavy Physics** | Samus reaches her usual jump height, spends less time at the apex, and accelerates into the same fall when she walks off a ledge. [Jump and fall measurements](verification/redux/heavy-physics.md) | [Download Heavy Physics IPS](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.1/Metroid-II-Advance-v1.2.1-Heavy-physics.ips) |
+| **Projectile Effects** | Each beam and missile leaves its own trail, from two amber Power echoes to curling missile smoke. Ice hits bloom into a six-point crystal. [See the beam gallery](#beam-effects) | [Download Projectile Effects IPS](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.1/Metroid-II-Advance-v1.2.1-Projectile-effects.ips) |
 
-The two returning add-ons work with all three. **Ledge Hang** gains a shorter pull-up animation and redrawn arm and cannon sprites. **Slower Low-Health Beep** spaces out repeat warnings after the first alert. [Ledge Hang IPS](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.3.0/Metroid-II-Advance-v1.3.0-Ledge-hang.ips) · [Slower Low-Health Beep IPS](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.3.0/Metroid-II-Advance-v1.3.0-Slower-low-health-beep.ips)
+The two returning add-ons work with all three. **Ledge Hang** gains a shorter pull-up animation and redrawn arm and cannon sprites. **Slower Low-Health Beep** spaces out repeat warnings after the first alert. [Ledge Hang IPS](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.1/Metroid-II-Advance-v1.2.1-Ledge-hang.ips) · [Slower Low-Health Beep IPS](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.1/Metroid-II-Advance-v1.2.1-Slower-low-health-beep.ips)
 
 ### In the base game
 
@@ -38,7 +38,7 @@ The redesigned pause screens bring room and sector maps, tank totals, and equipp
 
 ## Build your copy from the World ROM
 
-1. Download [the Advance v1.3.0 patch](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.3.0/Metroid-II-Advance-v1.3.0.bps).
+1. Download [the Advance v1.2.1 patch](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.1/Metroid-II-Advance-v1.2.1.bps).
 2. Open [Rom Patcher JS](https://www.marcrobledo.com/RomPatcher.js/). For **ROM file**, choose your unmodified Game Boy copy of *Metroid II: Return of Samus (World)*. It should be 262,144 bytes and the displayed MD5 should be `9639948ad274fa15281f549e5f9c4d87`.
 3. For **Patch file**, choose the downloaded `.bps` and click **Apply patch**. Save the result as **Metroid II Advance.gba**. If the patcher uses a `.gb` extension, rename it to `.gba`.
 4. Open **Metroid II Advance.gba** in a Game Boy Advance emulator such as mGBA.
@@ -46,12 +46,12 @@ The redesigned pause screens bring room and sector maps, tank totals, and equipp
 For an offline build, put the patch and your World ROM in the same folder and run Floating IPS there:
 
 ```sh
-flips --apply Metroid-II-Advance-v1.3.0.bps "Metroid II - Return of Samus (World).gb" "Metroid II Advance.gba"
+flips --apply Metroid-II-Advance-v1.2.1.bps "Metroid II - Return of Samus (World).gb" "Metroid II Advance.gba"
 ```
 
-The v1.3.0 output is 2,110,744 bytes. Its SHA-256 is `ae2a2ba0a059b2666c0a6303e217061e1516396e07db80f656df3dbd6eaf6296`. [Release notes](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.3.0)
+The v1.2.1 output is 2,110,744 bytes. Its SHA-256 is `ae2a2ba0a059b2666c0a6303e217061e1516396e07db80f656df3dbd6eaf6296`. [Release notes](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.2.1)
 
-Use the base patch and add-ons from the same release. Rebuild from World when upgrading from v1.2.0, then apply your chosen v1.3.0 add-ons.
+Use the base patch and add-ons from the same release. Rebuild from World when upgrading from v1.2.0, then apply your chosen v1.2.1 add-ons.
 
 To add an optional IPS, use the resulting GBA as the input. For each additional IPS, patch the output of the previous step. [Choose your add-ons](#optional-patches)
 

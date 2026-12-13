@@ -31,8 +31,8 @@ make -C gba -j4 CORRECT_SCX=1 check
 ```
 
 Apply the rebuilt `releases/playtest/Advance-playtest.bps` to World, then apply
-`releases/playtest/Gunship-arrival.ips`. These are a matching pair, packaged as v1.3.0. Rebuild from World with the
-v1.3.0 base and apply v1.3.0 add-ons when upgrading from v1.2.0.
+`releases/playtest/Gunship-arrival.ips`. These are a matching pair, packaged as v1.2.1. Rebuild from World with the
+v1.2.1 base and apply v1.2.1 add-ons when upgrading from v1.2.0.
 
 ## Verification results
 
