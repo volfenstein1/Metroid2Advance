@@ -4,9 +4,23 @@
 
 *Metroid II Advance* brings Samus’s expedition through SR388 to the Game Boy Advance. The Advance version uses the World cartridge as its reference for movement, combat, and room layouts. Its 240×160 display gives you a wider view of each cavern, with color scenery, diagonal aiming, an exploration map, and a Suit Status screen for switching beams.
 
+## New in v1.2.0
+
+Pan the blue-on-black room map with the D-pad, press **Select** to switch map styles, or open **Suit Status** with **B**. A yellow check marks your equipped beam. During play, the four-column minimap shows more of the route ahead, and Spider Ball moves faster along walls and ceilings.
+
+| Room map at the Tower save platform | Suit Status with Plasma equipped |
+| --- | --- |
+| ![Blue room contours and a green save marker below the tank counts](verification/redux/save-platform-map.png) | ![Samus in Varia armor beside the beam list and its yellow equipment check](verification/redux/suit-status.png) |
+
+Three new add-ons let you change the opening, movement, and weapons independently. **Gunship Arrival** lands Samus on SR388 and raises her through the hatch. **Heavy Physics** gives jumps and walk-offs the same faster descent. **Projectile Effects** gives each weapon its own trail, from the Power Beam’s two amber echoes to a crystal that blooms when Ice hits an enemy.
+
+| Gunship Arrival on a fresh file | Power Beam with Projectile Effects off and on |
+| --- | --- |
+| ![The gunship descends and Samus rises through its hatch](verification/redux/gunship-arrival.gif) | ![The same shot with and without two small amber afterimages](verification/redux/projectile-previews/power.gif) |
+
 ## Build your copy from the World ROM
 
-1. Download [the Advance v1.1.3 patch](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.1.3/Metroid-II-Advance-v1.1.3.bps).
+1. Download [the Advance v1.2.0 patch](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0.bps).
 2. Open [Rom Patcher JS](https://www.marcrobledo.com/RomPatcher.js/). For **ROM file**, choose your unmodified Game Boy copy of *Metroid II: Return of Samus (World)*. It should be 262,144 bytes and the displayed MD5 should be `9639948ad274fa15281f549e5f9c4d87`.
 3. For **Patch file**, choose the downloaded `.bps` and click **Apply patch**. Save the result as **Metroid II Advance.gba**. If the patcher uses a `.gb` extension, rename it to `.gba`.
 4. Open **Metroid II Advance.gba** in a Game Boy Advance emulator such as mGBA.
@@ -14,25 +28,30 @@
 For an offline build, put the patch and your World ROM in the same folder and run Floating IPS there:
 
 ```sh
-flips --apply Metroid-II-Advance-v1.1.3.bps "Metroid II - Return of Samus (World).gb" "Metroid II Advance.gba"
+flips --apply Metroid-II-Advance-v1.2.0.bps "Metroid II - Return of Samus (World).gb" "Metroid II Advance.gba"
 ```
 
-The v1.1.3 output is 2,033,010 bytes. Its SHA-256 is `9fcae146d39611aa100434eb04065f815c4daadcf622edbe8037d713dc8a91c5`. [Release notes](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.1.3)
+The v1.2.0 output is 2,110,676 bytes. Its SHA-256 is `041527bc0577f7f4c80702f4c2197eed293c83f3b138e09ed21a62e37f988bb0`. [Release notes](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.2.0)
 
 ## Optional patches
 
-The base game uses the original jump and fall behavior and the original low-energy warning. To add either feature, use the v1.1.3 GBA you built above as the ROM input and select the corresponding IPS. To use both, apply the second IPS to the output of the first, in either order.
+Apply any combination of these v1.2.0 IPS files to the GBA you built above. To combine add-ons, use the output of each patch as the input for the next. All five work together in any order.
 
 | Add-on | What changes |
 | --- | --- |
-| [Ledge hang](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.1.3/Metroid-II-Advance-v1.1.3-Ledge-hang.ips) | Catch an edge, pull up, drop, or jump away. Available from the start. |
-| [Slower low-health beep](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.1.3/Metroid-II-Advance-v1.1.3-Slower-low-health-beep.ips) | Below 50 energy, the first warning sounds immediately. Each repeat comes after four times the original interval. Lower energy still gives a faster warning. |
+| [Gunship Arrival](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Gunship-arrival.ips) | Play the landing and hatch lift when starting a fresh file. Continuing a save takes you directly to the save point. |
+| [Heavy Physics](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Heavy-physics.ips) | Keep full jump height with a shorter hang at the apex. Samus accelerates the same way after a jump or a walk off a ledge. |
+| [Projectile Effects](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Projectile-effects.ips) | Add trails to all five beams and missiles, plus a crystal on Ice Beam enemy hits. |
+| [Ledge Hang](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Ledge-hang.ips) | Catch an edge, pull up, drop, or jump away. The pull-up uses a shorter animation with redrawn arm and cannon sprites. |
+| [Slower Low-Health Beep](https://github.com/volfenstein1/Metroid2Advance/releases/download/v1.2.0/Metroid-II-Advance-v1.2.0-Slower-low-health-beep.ips) | Hear the first warning immediately below 50 energy. Repeat warnings use four times the original interval. |
 
-To rebuild these patches locally, run `make -C gba -j4 patches` with Floating IPS installed. Run `make -C gba -j4 check-patches` to verify both patch orders and playtest each combination.
+[Weapon animations](verification/redux/projectile-effects.md#gif-comparisons) · [Jump and fall measurements](verification/redux/heavy-physics.md)
+
+To build the patches locally, run `make -C gba -j4 patches` with Floating IPS installed. The files are written to `releases/playtest/`. Run `make -C gba -j4 check-patches` to verify the add-ons.
 
 ## Inside the Advance version
 
-The screenshots and GIFs below were captured in mGBA. The passage labels and minimap are included in v1.1.1.
+The screenshots and GIFs below were captured in mGBA.
 
 ### Scenery and save platforms
 
@@ -60,21 +79,20 @@ When Samus stands still on a save platform, she eases to the center and turns to
 
 ### Exploration map
 
-Press **Start** to open the room map. It draws the contours of the rooms Samus has explored and marks her position, discovered items, and defeated Metroids. A green **S** marks a save platform. Press **A** to switch to the sector overview for a wider view of your route. Use the **D-pad** to scan and **L / R** to browse the seven sectors. Both views show play time in hours, minutes, and seconds, alongside Energy Tank and Missile Tank totals. Saving at a platform preserves the seconds for that file. Older saves resume at the start of their recorded minute. The current music continues while the map or suit screen is open.
+Press **Start** to open the room map. It draws the contours of the rooms Samus has explored and marks her position, discovered items, and defeated Metroids. A green **S** marks a save platform. Press **Select** to switch between room and sector map styles. The sector overview shows a wider stretch of the route. Hold the **D-pad** to pan either map. Use **L / R** to browse the seven sectors. Both views show play time in hours, minutes, and seconds, alongside Energy Tank and Missile Tank totals. Saving at a platform preserves the seconds for that file. Older saves resume at the start of their recorded minute. The current music continues while the map or suit screen is open.
 
-![Room map in sector six with the Tower save platform selected and tank totals above the legend](verification/redux/save-platform-map.png)
+A bright green arrow marks each recorded passage between sectors. Explored rooms appear in blue on black. The sector view uses 8×8 blocks with openings where the surveyed rooms connect. Samus’s helmet marks her position in either style. A hollow yellow circle marks an available item and a solid green dot marks a collected one.
 
-Crossing into another sector adds a small arrow at the passage on both maps. Move the scan cursor to that screen to read its destination. The gameplay minimap uses Zero Mission’s 3×3 grid above the Metroid counter. Explored corridors share the pause map’s copper fill and gold walls. Green openings mark surveyed doors, and a pale square blinks over Samus’s room.
+The gameplay minimap above the Metroid counter spans four columns and three rows. Samus occupies the second column, leaving room for two surveyed screens to the east. Explored corridors use copper fill and gold walls. Green openings mark surveyed doors, and a pale square blinks over Samus’s room.
 
-| Crossed passage on the room map | Minimap during play |
+| Room and sector maps at the first cave | Minimap during play |
 | --- | --- |
-| ![The first cave passage selected with To Sector 7 below its details](verification/redux/passage-destination.png) | ![The minimap above the Metroid counter with Samus at its center](verification/redux/advance-minimap.png) |
+| ![The same cave and passage arrows in both map styles](verification/redux/pause-map-connections.png) | ![Four-column minimap showing the surface corridor and the surveyed cave entrance](verification/redux/advance-minimap-4x3.png) |
 
 ### Suit Status
 
-Press **B** from either map to see Samus’s suit, collected upgrades, current energy, and missiles. Use **Up / Down** to browse the beam list and **A** to equip a collected beam. Press **B** to return to the map or **Start** to resume play. In the screenshot, the cyan cursor highlights the locked Spazer while the gold check beside Plasma shows which beam Samus will fire.
+Press **B** from either map to see Samus’s suit, collected upgrades, current energy, and missiles. Use **Up / Down** to browse the beam list and **A** to equip a collected beam. Press **B** to return to the map or **Start** to resume play. The bright green cursor highlights a beam, and the yellow check marks the one Samus will fire.
 
-![Suit Status showing the Varia Suit, four collected upgrades, and Plasma equipped while Spazer is highlighted](verification/redux/suit-status.png)
 
 ### Camera and HUD
 
@@ -109,7 +127,7 @@ Try it at the starting ship. Walk out from under its right side, turn left, and 
 
 On the opposite side, roll left under the hull, stand up, and jump back to the right. This approach shows the cannon arm in the foreground. Hold **R** while hanging to see the missile muzzle. [Beam and missile comparison](verification/redux/ledge-cannon-match.png)
 
-![Samus catching both edges of the ship, pulling up, then jumping away from each hang](verification/redux/ledge-grab.gif)
+![Samus catches the ledge and pulls herself onto the gunship](verification/redux/ledge-pull-up.gif)
 
 ### Aiming and combat
 
@@ -117,11 +135,31 @@ Hold **L** to aim diagonally up. While holding **L**, tap **Down** to aim diagon
 
 ![In-game poses for diagonal aiming with the beam and missile cannon](verification/redux/advance-diagonal-aim.png)
 
+All five beams are shown below firing diagonally from the same position. These mGBA captures use a fixture to equip each weapon, then fire through normal controls. [Capture procedure](verification/redux/beams.md)
+
+| Power Beam | Ice Beam |
+| --- | --- |
+| ![Samus firing the yellow Power Beam diagonally upward](verification/redux/beam-power.png) | ![Samus firing the pale-blue Ice Beam diagonally upward](verification/redux/beam-ice.png) |
+| **Wave Beam** | **Spazer Beam** |
+| ![The blue Wave Beam following its oscillating diagonal path](verification/redux/beam-wave.png) | ![Three orange Spazer projectiles spreading across the diagonal](verification/redux/beam-spazer.png) |
+| **Plasma Beam** | |
+| ![The green segmented Plasma Beam traveling diagonally upward](verification/redux/beam-plasma.png) | |
+
 Hold **R** to equip missiles and press **B** to fire. Release **R** to restore the beam you were using. **Select** still switches weapons, and **L + R + B** fires a diagonal missile.
 
-Samus and enemies flash warm colors when hit. Frozen enemies take on the Ice Beam palette. The gunship has copper plating and cool engine glass, and the first cave uses slate-blue stone.
+Samus and enemies flash warm colors when hit. Frozen enemies turn ice blue. The gunship has copper plating and cool engine glass, and the first cave uses slate-blue stone.
 
-![Samus in the slate-blue stone passage of the first cave](verification/redux/wide-cave.png)
+These mGBA captures show the same cave enemy before and after the freeze regression fixture applies its frozen state.
+
+| Normal enemy | Frozen enemy |
+| --- | --- |
+| ![Orange cave enemy above Samus before freezing](verification/redux/enemy-normal.png) | ![The same cave enemy shaded ice blue while frozen](verification/redux/enemy-frozen.png) |
+
+![Samus firing in the slate-blue stone passage of the first cave](verification/redux/wide-cave.png)
+
+### Spider Ball
+
+Once collected, press **Down** in Morph Ball form to activate Spider Ball, then hold a direction to follow walls and ceilings. Press **A** to detach. Attached movement averages 1.75 pixels per update, slightly slower than normal Morph Ball’s 2 pixels. Each pixel still checks surface contact so Samus follows small corners. [Movement verification](verification/redux/spider.md)
 
 ## Play through the first Chozo ruins
 
@@ -175,9 +213,13 @@ From the 16-Metroid pillar, replenish energy before entering the newly drained p
 
 ## Credits and influences
 
+**Beta testers.** Thanks to [TsukiZero](https://github.com/TsukiZero) and [gothic251](https://github.com/gothic251) for testing Advance and reporting issues and feedback on GitHub.
+
 **The original game.** Nintendo’s Team Metroid created *Metroid II: Return of Samus*. Gunpei Yokoi produced it. Hiroji Kiyotake and Hiroyuki Kimura directed it and designed its graphics, Takahiro Harada led programming, and Ryohji Yoshitomi programmed its sound. Their team’s room layouts, enemy behavior, artwork and audio are the foundation of this fan-made GBA port. The original staff roll names the programmers, artists, designers and testers who made the game. [Original cartridge credits](https://github.com/metroidret/M2RoS/blob/031aea34cb1a6c6aae0f27b55dd2a6fe7c36b810/SRC/data/credits.asm)
 
 **Disassembly and color artwork.** alex-west and the metroidret/M2RoS contributors documented the World cartridge. Their assembly, symbols, and ROM notes made it possible to translate its gameplay and compare the two versions frame by frame. ShadowOne333 and the *Metroid 2 Redux* contributors supplied the color tiles and palettes used for Samus, enemies, scenery and endings. That work builds on Azurelore Korrigan’s *EJRT* colorization, the *EJRTQ* rewrite by Justin Olbrantz (Quantam), and MarioFan2468’s disassembly of EJRTQ. Redux also credits LOO-E, Moehr and Ryallasha N’vetay for work on its Game Boy features, and Liam Major and PJBoy for the Respin patch. [M2RoS](https://github.com/metroidret/M2RoS) · [Redux credits](https://github.com/ShadowOne333/Metroid2-Redux/blob/893d095a5f68c4b34277c8f5cdcad4c618567e14/README.md#credits) · [M2RoS MIT notice](LICENSES/M2RoS-MIT.txt) · [Redux GPLv3 terms](LICENSES/Metroid2-Redux-GPL-3.0.txt)
+
+**Heavy Physics.** Super Metroid Redux’s optional Heavy Physics patch inspired the faster landing, and Metroid: Zero Mission supplied the four-pixel fall cap. [Super Metroid Redux](https://github.com/ShadowOne333/Super-Metroid-Redux#optional-patches) · [Zero Mission movement reference](https://frameadvance.net/mechanics/gravity/)
 
 **Samus, the HUD and the title.** *Super Metroid* supplied the proportions and arm overlap for the hanging sprites. *Metroid Fusion* informed the ledge poses and Suit Status screen. *Metroid: Zero Mission* supplied the Power Grip input reference and the three-by-three minimap layout. The strager/supermetroid disassembly and metroidret/mzm decompilation helped us read those poses and inputs in the original games. Nintendo’s *Super Mario Advance* inspired the small “Advance” lettering beside the II. [Ledge pose and control studies](verification/redux/ledge.md) · [Super Metroid disassembly](https://github.com/strager/supermetroid) · [Zero Mission decompilation](https://github.com/metroidret/mzm) · [Fusion manual](https://www.nintendo.com/eu/media/downloads/games_8/emanuals/game_boy_advance_8/Manual_GameBoyAdvance_MetroidFusion_EN_DE_FR_ES_IT.pdf#page=9) · [Super Mario Advance title](https://www.nintendo.co.jp/n08/amaj/smario01/index.html)
 

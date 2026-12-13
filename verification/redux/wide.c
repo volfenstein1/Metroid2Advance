@@ -151,7 +151,72 @@ static void check_door_fade(void) {
                 if (phases[room][outgoing]!=3) fail("Missing door fade phase");
 }
 
+/* Fork a live cave enemy; exercise both World base-palette choices. */
+static void check_frozen_enemy(void) {
+    static unsigned done;
+    if (done || frame<1160 || get(&port,0xff48,1)!=0x93 ||
+        get(&port,0xd058,1)!=10 || get(&port,0xd00e,1)) return;
+    unsigned actor=0;
+    for (unsigned a=0xc600;a<0xc800;a+=32)
+        if (get(&port,a,1)==0) { actor=a; break; }
+    if (!actor) return;
+    void *state=malloc(port.core->stateSize(port.core));
+    color_t *pixels=malloc(sizeof port.pixels);
+    if (!state || !pixels || !port.core->saveState(port.core,state)) fail("Freeze fixture snapshot");
+    memcpy(pixels,port.pixels,sizeof port.pixels);
+    for (unsigned palette=0;palette<2;palette++) {
+        if (!port.core->loadState(port.core,state)) fail("Freeze fixture restore");
+        port.core->busWrite8(port.core,port.base+actor+4,palette*16);
+        port.core->busWrite8(port.core,port.base+actor+5,0);
+        port.core->busWrite8(port.core,port.base+actor+6,16);
+        port.core->busWrite8(port.core,port.base+actor+11,1);
+        for (unsigned f=0;f<6;f++) step(&port,0);
+        unsigned seen=0;
+        for (unsigned i=0;i<40;i++) {
+            unsigned attr=get(&port,0xfe03+4*i,1);
+            if (!(attr&2)) continue;
+            unsigned oam=0x07000000+8*i;
+            if (port.core->busRead16(port.core,oam)&512) continue;
+            if ((port.core->busRead16(port.core,oam+4)>>12)!=1)
+                fail("Frozen enemy did not use ice-blue palette");
+            seen++;
+        }
+        if (!seen) fail("Freeze fixture did not draw frozen enemy");
+        for (unsigned c=1;c<4;c++) {
+            unsigned rgb=port.core->busRead16(port.core,0x05000220+2*c);
+            if ((rgb>>10)<=(rgb&31)) fail("Frozen enemy palette is not blue");
+        }
+    }
+    /* Drops reuse an enemy slot. Both base palettes and stale freeze state
+       must render like a fresh pickup, across all three drop animations. */
+    const unsigned drop_sprites[]={0xe0,0xec,0xee}, drop_types[]={1,2,4};
+    color_t *drop_pixels=malloc(sizeof port.pixels);
+    if (!drop_pixels) fail("Drop fixture pixels");
+    for (unsigned drop=0;drop<3;drop++) {
+        for (unsigned variant=0;variant<4;variant++) {
+            if (!port.core->loadState(port.core,state)) fail("Drop fixture restore");
+            port.core->busWrite8(port.core,port.base+actor+3,drop_sprites[drop]);
+            port.core->busWrite8(port.core,port.base+actor+4,(variant&1)*16);
+            port.core->busWrite8(port.core,port.base+actor+5,0);
+            port.core->busWrite8(port.core,port.base+actor+6,variant&2 ? 16 : 0);
+            port.core->busWrite8(port.core,port.base+actor+11,variant&2 ? 1 : 0);
+            port.core->busWrite8(port.core,port.base+actor+13,drop_types[drop]);
+            port.core->busWrite8(port.core,port.base+actor+14,0);
+            for (unsigned f=0;f<6;f++) step(&port,0);
+            if (!variant) memcpy(drop_pixels,port.pixels,sizeof port.pixels);
+            else if (memcmp(drop_pixels,port.pixels,sizeof port.pixels))
+                fail("Health or missile drop inherited enemy colors");
+        }
+    }
+    free(drop_pixels);
+    if (!port.core->loadState(port.core,state)) fail("Freeze fixture final restore");
+    memcpy(port.pixels,pixels,sizeof port.pixels);
+    free(pixels); free(state); done=1;
+    puts("Frozen enemies use blue. Health and missile drops retain their own colors.");
+}
+
 void check_wide_frame(unsigned displayed_samus_x) {
+    check_frozen_enemy();
     check_suit_hit();
     check_door_fade();
     unsigned icon = 0x07000000+8*(80+8), mirror = 0x07000000+8*(80+17);
@@ -321,6 +386,18 @@ static void check_trigger(unsigned left, unsigned down, unsigned missile) {
     unsigned standing = 6*(left+2*(down+2*missile));
     if (get(&port, 0xd020, 1) != 0 || player_aim_frame() != (int)standing)
         fail("L did not select the standing diagonal pose");
+    if (down) {
+        /* Standing 64x64 body OBJ. Cavern pixels used to show through the
+           four collar pixels and the lower seam when the cuff rotated. */
+        static const int seam[][2] = {{1,-7}, {2,-7}, {3,-7}, {4,-7}, {1,-1}};
+        for (unsigned i = 0; i < sizeof seam / sizeof *seam; i++) {
+            unsigned x = 32 + (left ? -seam[i][0] : seam[i][0]), y = 32 + seam[i][1];
+            unsigned tile = 512 + 8*(y/8) + x/8;
+            unsigned row = port.core->busRead32(port.core, 0x06010000 + 32*tile + 4*(y%8));
+            unsigned ink = (row >> (4*(x%8))) & 15;
+            if (ink < 1 || ink > 3) fail("Downward aim exposed a gap in Samus's armor");
+        }
+    }
     unsigned slot = missile ? 0xdd20 : 0xdd00;
     unsigned ammo = get(&port, 0xd086, 1);
     step(&port, 512|2);
@@ -415,9 +492,15 @@ static unsigned map_chrome_hash(void) {
     unsigned hash = 2166136261u;
     for (unsigned y = 0; y < 160; y++)
         for (unsigned x = 0; x < 240; x++)
-            if ((y < 20 && (x < 84 || x >= 145)) || (x >= 146 && y >= 24 && y < 98) || y >= 143)
+            if ((y < 15 && (x < 84 || x >= 145)) || (x >= 146 && y >= 24 && y < 98) || y >= 146)
                 hash = (hash ^ port.pixels[256*y+x])*16777619u;
     return hash;
+}
+
+static void expect_pause_rules(void) {
+    for (unsigned x=0;x<240;x++)
+        if (map_ink(x,19)!=3 || map_ink(x,146)!=3)
+            fail("Pause header or footer rule has a gap");
 }
 
 /* Read the digits back from the displayed map tile data. */
@@ -458,25 +541,28 @@ static void expect_minimap(unsigned visited) {
     unsigned marker=0x07000000+8*104, map=marker+8;
     expect_counter_position();
     if (port.core->busRead16(port.core,map)!=2 ||
-        port.core->busRead16(port.core,map+2)!=(214|(2u<<14)) ||
+        port.core->busRead16(port.core,map+2)!=(206|(2u<<14)) ||
         port.core->busRead16(port.core,map+4)!=(440|(4u<<12)))
         fail("Incorrect minimap placement");
     for (unsigned y=0;y<32;y++) for (unsigned x=0;x<32;x++) {
-        if ((x>=24 || y>=24) && minimap_ink(x,y)) fail("Minimap exceeds 24x24");
-        if (x>=24 || y>=24) continue;
-        unsigned cell=x/8+3*(y/8);
+        if (y>=24) {
+            if (minimap_ink(x,y)) fail("Minimap exceeds 32x24");
+            continue;
+        }
+        unsigned cell=x/8+4*(y/8);
         if (!(visited&(1u<<cell))) {
             unsigned rim=x%8==0 || x%8==7 || y%8==0 || y%8==7;
             if (minimap_ink(x,y)!=(rim ? 9 : 8)) fail("Incorrect unexplored minimap tile");
         } else if (x%8==4 && y%8==4 && minimap_ink(x,y)!=10)
             fail("Incorrect surveyed room fill");
     }
-    if (minimap_ink(15,11)!=((visited&(1<<5)) ? 10 : 11) ||
-        minimap_ink(16,11)!=((visited&(1<<5)) ? 10 : 9))
+    if (minimap_ink(15,11)!=((visited&(1<<6)) ? 10 : 11) ||
+        minimap_ink(16,11)!=((visited&(1<<6)) ? 10 : 9))
         fail("Incorrect seam between surveyed rooms");
-    if ((visited&(1<<5)) && (minimap_ink(23,11)!=12 || minimap_ink(23,9)!=11))
-        fail("Missing surveyed door at east edge of minimap");
-    if (port.core->busRead16(port.core,marker+2)!=222 ||
+    if ((visited&(1<<7)) && (minimap_ink(23,11)!=12 || minimap_ink(23,9)!=11 ||
+                            minimap_ink(24,11)!=12 || minimap_ink(24,9)!=11))
+        fail("Missing surveyed door into the fourth minimap column");
+    if (port.core->busRead16(port.core,marker+2)!=214 ||
         port.core->busRead16(port.core,marker+4)!=(456|(4u<<12)))
         fail("Incorrect locator placement");
     for (unsigned y=0;y<8;y++)
@@ -496,6 +582,26 @@ static void boot_to_first_play_frame(void) {
     if (get(&port,0xff9b,1)!=4) fail("Saved file did not enter gameplay");
 }
 
+/* Read the locator from the map legend, then compare its opaque pixels
+   with the native-resolution samples in the equipped Suit Status portrait. */
+static void check_sector_helmet(void) {
+    unsigned icon[9][9], visor=0, shell=0;
+    for (unsigned y=0;y<9;y++) for (unsigned x=0;x<9;x++) {
+        unsigned ink=map_ink(153+x,53+y);
+        icon[y][x]=ink;
+        visor+=ink==11;
+        shell+=ink==15;
+    }
+    if (!visor || !shell || icon[0][0]!=1 || icon[8][8]!=1) fail("Incorrect helmet silhouette");
+    check_page_flip(2,0,0,240,160);
+    unsigned top=(get(&port,0xd045,1)&64) ? 0 : 1;
+    for (unsigned y=0;y<9;y++) for (unsigned x=0;x<9;x++)
+        if (icon[y][x]!=1 && icon[y][x]!=map_ink(91+2*(8+x),33+2*(top+y)))
+            fail("Sector helmet differs from the equipped Samus portrait");
+    check_page_flip(2,0,0,240,160);
+    hold_keys(0,30);
+}
+
 static void check_map_controls(void) {
     boot_to_ship(&port);
     unsigned last=0, switches=0, since=0;
@@ -511,7 +617,7 @@ static void check_map_controls(void) {
         last=y;
     }
     if (switches<2) fail("Minimap locator did not blink");
-    expect_minimap(1<<4);
+    expect_minimap(1<<5);
     color_t sky[48][60];
     for (unsigned y=0; y<48; y++)
         for (unsigned x=0; x<60; x++)
@@ -521,12 +627,18 @@ static void check_map_controls(void) {
     check_page_flip(8,0,28,240,132);
     if (get(&port, 0xff9b, 1) != 8 || port.core->busRead16(port.core, 0x04000000) != 256)
         fail("Start did not open the map at the ship");
-    const unsigned survey_inks[]={11,3,4,5,6,7};
-    for (unsigned i=0;i<6;i++) {
-        unsigned hud=port.core->busRead16(port.core,0x05000200+2*(4*16+8+i));
-        if (hud!=port.core->busRead16(port.core,0x050001e0+2*survey_inks[i]))
-            fail("Minimap ink differs from its pause map swatch");
-    }
+    expect_pause_rules();
+    for (unsigned row=0;row<5;row++)
+        for (unsigned x=132;x<240;x++)
+            if (map_ink(x,20+row)!=1 || map_ink(x,42+row)!=1 || map_ink(x,48+row)!=1)
+                fail("Incorrect padding around the tank counts");
+    /* The pause UI has its own CGA palette. The equipped suit keeps its
+       original colors in the same bank, including the green visor. */
+    const unsigned pause_colors[16]={0,0,0x2afe,0x5400,0x7d4a,0x1d59,0x2bea,0x7fff,
+                                     0x2bff,0x295f,0x2261,0x3be8,0x56b5,0x188d,0x164,0x253a};
+    for (unsigned i=1;i<16;i++)
+        if (port.core->busRead16(port.core,0x050001e0+2*i)!=pause_colors[i])
+            fail("Incorrect pause UI or suit palette");
     /* Match the surveyed screen to World blocks and the live tile definitions.
        Check every pixel outside it for leaks from terrain or spawn markers. */
     unsigned bank=get(&port,0xd058,1);
@@ -542,35 +654,76 @@ static void check_map_controls(void) {
             unsigned block=layout[ptr-0x4000+16*row+col];
             unsigned walls=0;
             for (unsigned i=0;i<4;i++) walls+=get(&port,0xda00+4*block+i,1)<solid;
-            int dx=(int)col-(int)(sx/16), dy=(int)row-(int)(sy/16);
-            unsigned ink_expected=walls==4 ? 2 : walls ? 12 : 4;
-            if (abs(dx)<=1 && abs(dy)<=1) ink_expected=(dx || dy) ? 7 : 9;
+            unsigned ink_expected=walls==4 ? 1 : walls ? 12 : 4;
+            int mx=sx/16<4 ? 0 : sx/16>11 ? 7 : sx/16-4;
+            int my=sy/16<4 ? 0 : sy/16>11 ? 7 : sy/16-4;
+            int hx=(int)col-mx, hy=(int)row-my;
+            if (hx>=0 && hx<9 && hy>=0 && hy<9) {
+                unsigned helmet=map_ink(153+hx,53+hy);
+                if (helmet!=1) ink_expected=helmet;
+            }
             if (ink!=ink_expected) fail("Incorrect landing room terrain");
         } else if (ink!=1 && ink!=2 && ink!=6) fail("Local map revealed an unvisited screen");
     }
-    expect_map_digit(216,23,0,7);
-    expect_map_digit(216,33,0,7);
+    expect_map_digit(216,25,0,7);
+    expect_map_digit(216,35,0,7);
     hold_keys(2,3); hold_keys(0,8);
+    expect_pause_rules();
     if (map_ink(154,45)!=12) fail("Empty upgrade list missing");
     hold_keys(2,3); hold_keys(0,8);
-    hold_keys(1,3); hold_keys(0,5);
-    unsigned x = 10 + 7*(get(&port, 0xffc3, 1)&15);
-    unsigned y = 25 + 7*(get(&port, 0xffc1, 1)&15);
+    unsigned common_icons[9][9];
+    for (unsigned y=0;y<9;y++) for (unsigned x=0;x<9;x++) common_icons[y][x]=map_ink(153+x,53+y);
+    if (map_ink(155,76)!=1 || map_ink(157,76)!=6 || map_ink(157,78)!=6)
+        fail("Collected marker is not a solid green circle");
+    for (unsigned y=20;y<146;y++) for (unsigned x=1;x<131;x++)
+        if ((x<58 || x>=74 || y<73 || y>=89) && map_ink(x,y)!=1)
+            fail("Background grid remains on Room Map");
+    unsigned room_palette[16];
+    for (unsigned i=1;i<16;i++) room_palette[i]=port.core->busRead16(port.core,0x050001e0+2*i);
+    unsigned room_view=displayed_hash(0,0,240,160);
+    hold_keys(1,3); hold_keys(0,6);
+    if (displayed_hash(0,0,240,160)!=room_view) fail("A changed the map style");
+    check_page_flip(4,0,0,240,160);
+    for (unsigned i=1;i<16;i++)
+        if (port.core->busRead16(port.core,0x050001e0+2*i)!=room_palette[i])
+            fail("Sector Map differs from the Advance survey palette");
+    for (unsigned row=0;row<9;row++) for (unsigned col=0;col<9;col++)
+        if (map_ink(153+col,53+row)!=common_icons[row][col]) fail("Samus legends differ between maps");
+    for (unsigned y=19;y<=146;y++)
+        if (map_ink(0,y)!=3 || map_ink(131,y)!=3) fail("Missing common map frame");
+    check_sector_helmet();
+    unsigned x = 67;
+    unsigned y = 80;
     for (unsigned row=0;row<16;row++) for (unsigned col=0;col<16;col++) {
-        unsigned px=10+7*col, py=25+7*row;
-        if ((px!=x || py!=y) && map_ink(px+3,py+3)!=1)
+        unsigned px=3+8*col, py=16+8*row;
+        if (py+3>=20 && (px!=x || py!=y) && map_ink(px+3,py+3)!=1)
             fail("Sector map revealed an unvisited block or marker");
     }
-    if (map_ink(x, y) != 7 || map_ink(x-1, y-1) != 6) fail("Missing Samus or map cursor");
-    hold_keys(16, 3);
-    hold_keys(0, 4);
-    if (map_ink(x+6, y-1) != 6 || map_ink(x-1, y-1) == 6) fail("Map cursor did not move");
+    for (unsigned row=0;row<9;row++) for (unsigned col=0;col<9;col++) {
+        unsigned ink=map_ink(153+col,53+row);
+        if (ink!=1 && map_ink(x-1+col,y-1+row)!=ink) fail("Map locator differs from its legend");
+    }
+    if (map_ink(x+3,y+1)!=15 || map_ink(x-1,y-1)==6) fail("Incorrect Samus locator");
+    unsigned chrome=map_chrome_hash();
+    unsigned sector_pixels=displayed_hash(3,16,128,128);
+    hold_keys(16,3); hold_keys(0,12);
+    if (displayed_hash(3,16,128,128)==sector_pixels) fail("Sector Map did not pan left");
+    if (map_chrome_hash()!=chrome) fail("Chrome moved during pan");
+    hold_keys(32,3); hold_keys(0,12);
+    if (displayed_hash(3,16,128,128)!=sector_pixels) fail("Sector Map did not pan back");
+    check_page_flip(4,0,0,240,160);
+    unsigned terrain=displayed_hash(10,25,112,112);
+    hold_keys(16,3); hold_keys(0,12);
+    if (displayed_hash(10,25,112,112)==terrain) fail("Room Map did not pan");
+    hold_keys(32,3); hold_keys(0,12);
+    if (displayed_hash(10,25,112,112)!=terrain) fail("Room Map did not pan back");
+    check_page_flip(4,0,0,240,160);
     hold_keys(256, 3);
     hold_keys(0, 4);
-    if (map_ink(x, y) == 7) fail("R did not advance sector");
+    if (map_ink(x+3, y+1) == 15) fail("R did not advance sector");
     hold_keys(512, 3);
     hold_keys(0, 4);
-    if (map_ink(x, y) != 7) fail("L did not restore sector");
+    if (map_ink(x+3, y+1) != 15) fail("L did not restore sector");
     unsigned stable = map_chrome_hash();
     const unsigned navigation[] = {16, 0, 256, 0, 512, 0, 32, 0};
     for (unsigned i = 0; i < sizeof navigation / sizeof navigation[0]; i++) {
@@ -592,7 +745,7 @@ static void check_map_controls(void) {
     if (map_ink(132,135)==6) fail("Destination label before crossing");
     hold_keys(4,16); hold_keys(0,5); /* Select leaves the minimap visible. */
     hold_keys(8,3); hold_keys(0,6);
-    expect_minimap(1<<4);
+    expect_minimap(1<<5);
     step(&port, 64);
     hold_keys(16, 25);
     hold_keys(0, 8);
@@ -622,7 +775,7 @@ static void check_map_controls(void) {
     port.core->busWrite8(port.core, port.base+0xff9b, 9);
     hold_keys(0, 8);
     unsigned battery = 0x0e002000;
-    unsigned cell = ((y-25)/7)*16 + (x-10)/7;
+    unsigned cell = ((get(&port,0xffc1,1)&15)<<4) | (get(&port,0xffc3,1)&15);
     unsigned sector = get(&port, 0xd058, 1)-9;
     unsigned visited = battery+4+sector*32+cell/8;
     if (port.core->busRead8(port.core, battery) != 'M' ||
@@ -636,29 +789,29 @@ static void check_map_controls(void) {
     port.core->busWrite8(port.core,0x0e00112c,2); /* two missile rooms share this pickup */
     port.core->busWrite8(port.core, battery+3, port.core->busRead8(port.core,battery+3) & 0x7f);
     boot_to_first_play_frame();
-    hold_keys(0,8); expect_minimap(1<<4);
+    hold_keys(0,8); expect_minimap(1<<5);
     port.core->busWrite8(port.core, port.base+0xc900+0x67-64, 2);
     port.core->busWrite8(port.core, port.base+0xc940, 2); /* sector 2 Metroid */
     hold_keys(8, 4);
     hold_keys(0, 6);
-    hold_keys(1,3); hold_keys(0,5);
+    hold_keys(4,3); hold_keys(0,5);
     expect_map_digit(187,7,1,8); expect_map_digit(193,7,2,8);
     expect_map_digit(205,7,4,8); expect_map_digit(211,7,8,8);
     expect_map_digit(223,7,3,8); expect_map_digit(229,7,2,8);
-    expect_map_digit(216,23,1,7); expect_map_digit(228,23,6,7);
-    expect_map_digit(216,33,1,7); expect_map_digit(228,33,2,7); expect_map_digit(234,33,2,7);
-    if (get(&port, 0xff9b, 1) != 8 || map_ink(13, 28) != 4)
+    expect_map_digit(216,25,1,7); expect_map_digit(228,25,6,7);
+    expect_map_digit(216,35,1,7); expect_map_digit(228,35,2,7); expect_map_digit(234,35,2,7);
+    if (get(&port, 0xff9b, 1) != 8 || map_ink(70, 81) != 15)
         fail("Cold boot did not restore exploration");
     hold_keys(256, 4);
     hold_keys(0, 5);
-    if (map_ink(20, 26) != 8 || map_ink(27, 28) != 10)
+    if (map_ink(70, 81) != 8 || map_ink(70, 83) != 4 || map_ink(157, 78) != 6)
         fail("Missing unclaimed or collected item marker");
     hold_keys(256, 4);
     hold_keys(0, 5);
-    if (map_ink(60, 33) != 9) fail("Missing defeated Metroid marker");
+    if (map_ink(68, 81) != 9) fail("Missing defeated Metroid marker");
     hold_keys(4,3); hold_keys(0,6);
     hold_keys(8,3); hold_keys(0,6);
-    expect_minimap(1<<4);
+    expect_minimap(1<<5);
     puts("Map controls, three marker types and survey persistence passed. R restored the equipped beam.");
 }
 
@@ -927,9 +1080,9 @@ static void check_suit_screen(void) {
     boot_to_game(&port,false);
     hold_keys(0,20);
     check_page_flip(8,0,20,60,117);
-    expect_map_digit(216,23,5,7); expect_map_digit(228,23,6,7);
-    expect_map_digit(216,33,5,7); /* The shared expansion counts once. */
-    expect_map_digit(228,33,2,7); expect_map_digit(234,33,2,7);
+    expect_map_digit(216,25,5,7); expect_map_digit(228,25,6,7);
+    expect_map_digit(216,35,5,7); /* The shared expansion counts once. */
+    expect_map_digit(228,35,2,7); expect_map_digit(234,35,2,7);
     check_page_flip(2,0,0,240,160);
     if (get(&port,0xff9b,1)!=8 || map_ink(72,111)!=8)
         fail("Suit page did not mark the equipped Plasma Beam");
@@ -987,8 +1140,11 @@ static void check_suit_screen(void) {
     hold_keys(0,20);
     if(get(&port,0xd0a3,1)!=1 || get(&port,0xd055,1)!=3) fail("File 2 did not load");
     press_pause_key(8);
-    expect_map_digit(216,23,6,7);
-    expect_map_digit(210,33,2,7); expect_map_digit(216,33,2,7);
+    hold_keys(0,30);
+    expect_map_digit(216,25,6,7);
+    expect_map_digit(210,35,2,7); expect_map_digit(216,35,2,7);
+    press_pause_key(1);
+    check_sector_helmet(); /* File 2 wears Varia. */
     press_pause_key(2);
     press_pause_key(128); press_pause_key(1);
     if(map_ink(154,129)!=7) fail("Final upgrade row missing");
@@ -1204,10 +1360,11 @@ static void check_platform_recharge(const char *rom) {
     if (get(&port,0xff4a,1)!=136 || !(port.core->busRead16(port.core,0x07000000+8*106)&512))
         fail("Save dialog outline stayed visible off the pillar");
     hold_keys(8,3); hold_keys(0,7);
-    if (get(&port,0xff9b,1)!=8 || map_ink(65,79)!=6 || map_ink(68,82)!=6)
+    /* The helmet overlaps the right side of the S. Sample its exposed strokes. */
+    if (get(&port,0xff9b,1)!=8 || map_ink(65,79)!=6 || map_ink(64,83)!=6)
         fail("Missing Tower save platform at its local map position");
-    hold_keys(1,3); hold_keys(0,6);
-    if (map_ink(82,96)!=6 || map_ink(85,99)!=6)
+    hold_keys(4,3); hold_keys(0,6);
+    if (map_ink(69,81)!=6 || map_ink(72,84)!=6)
         fail("Missing Tower save platform on the sector overview");
     hold_keys(8,3); hold_keys(0,5);
     puts("Pillar Start, recharge animation, full HUD and SRAM cold boot passed.");
@@ -1266,18 +1423,28 @@ void finish_wide_check(const char *rom) {
     printf("Enemy entries at both edges, passage beam at x=%u.\n", farthest_shot);
     void *battery=NULL;
     size_t size=port.core->savedataClone(port.core,&battery);
-    /* The return finishes at F:76. Scan east to the surveyed door at
-       F:77 and across to A:44. The two sides point to sectors 2 and 7. */
+    /* The overview must keep the Room Map's F:77 -> A:44 doorway
+       immediately east of the surface, despite the different native coordinates. */
     hold_keys(8,3); hold_keys(0,6);
-    hold_keys(16,3); hold_keys(0,6);
-    expect_map_digit(190,135,2,6);
-    hold_keys(16,3); hold_keys(0,6);
-    expect_map_digit(190,135,7,6);
-    hold_keys(1,3); hold_keys(0,6);
-    expect_map_digit(190,135,7,6);
+    hold_keys(4,3); hold_keys(0,12);
+    if (map_ink(82,84)!=6 || map_ink(83,84)!=6)
+        fail("Sector Map separated the connected surface and cave rooms");
+    hold_keys(4,3); hold_keys(0,12);
+    /* Pan the local view, then browse from bank F through 9 to A. */
+    hold_keys(16,6); hold_keys(0,6);
+    hold_keys(32,6); hold_keys(0,6);
+    hold_keys(256,3); hold_keys(0,6);
+    hold_keys(256,3); hold_keys(0,6);
+    /* Both faces of A:45/46 are open in World tile rows 18..29.
+       On the eight-pixel overview the opening is below the centerline. */
+    for (unsigned y=1;y<=6;y++) {
+        unsigned ink=y>=4 ? 4 : 3;
+        if (map_ink(82,80+y)!=ink || map_ink(83,80+y)!=ink)
+            fail("Incorrect height of the surveyed cave corridor on the sector map");
+    }
     hold_keys(4,3); hold_keys(0,6);
     hold_keys(8,3); hold_keys(0,6);
-    expect_minimap((1<<4)|(1<<5));
+    expect_minimap((1<<5)|(1<<6)|(1<<7));
     /* The passage crosses from F:77 east into A:44 and returns west. */
     port.core->busWrite8(port.core,port.base+0xff9b,9);
     hold_keys(0,8);

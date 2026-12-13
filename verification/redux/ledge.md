@@ -14,14 +14,14 @@ Run `make -C gba -j4 check-ledge` with the local World cartridge. It checks the 
 [regression](ledge.c) boots independent World and Advance cores and compares
 the approach on each update through the last frame before the grab. Both hull
 climbs use ordinary buttons from a fresh file. The origins and controls are
-listed below. [Emulator capture](ledge-grab.gif)
+listed below. [Current pull-up in both directions](ledge-pull-up.gif)
 
 | Hull | Hanging origin | Pull-up input | Standing origin |
 | --- | --- | --- | --- |
 | East, facing left | (1647, 1981) | Up | (1637, 1948) |
 | West, facing right | (1425, 1981) | Right + A | (1435, 1948) |
 
-The climb takes 16 gameplay updates, about a quarter of a second. The GIF
+After the stationary hang, Samus uses four pull-up poses per facing: pull, tuck, plant the boot, and stand. Each lasts four gameplay updates, including the handoff to normal standing on update 16. The World cartridge uses three poses per facing for a normal run (01:4DC7) and four for Morph Ball (01:4CB5) and spin jump (01:4D2B). The GIF
 plays more slowly so the grip and foot placement are visible. At the top,
 the World floor probe at origin Y + 28 meets the hull at Y 1976. On the east approach, the same inputs
 take the World Samus back to floor Y 2032. The Advance checks compare the
@@ -172,7 +172,7 @@ the native standing sprite pixel for pixel in all four suit/facing combinations.
 
 Edit [the indexed body sheet](../../gba/art/samus-ledge.bmp) to change the armor and gripping arm. The build adds the equipped cannon using the cuff positions in [the sprite builder](../../gba/tools/diagonal_art.py). Its four rows are Power right, Power left, Varia right and Varia left,
 each with sixteen 32×64 cells. Preserve the palette indices and save as an
-uncompressed 8-bit BMP. Cell 00 shows the stationary hang. Cells 01–14 show the pull-up. The builder assembles cell 15 directly from the standing sprite. Each row is stored in its display direction. [Transparent sheet](ledge-spritesheet.png) · [Labeled guide](ledge-spritesheet-guide.png)
+uncompressed 8-bit BMP. Cell 00 shows the stationary hang. The builder selects cells 02, 06 and 10 for the moving poses. The builder assembles cell 15 directly from the standing sprite. Each row is stored in its display direction. [Transparent sheet](ledge-spritesheet.png) · [Labeled guide](ledge-spritesheet-guide.png)
 
 The 2,101,624-byte Advance ROM has SHA-256
 `0fe64aac6dc46347a1478d522582ec7fbc1e8dde3f48d36c63f4613294643000`.

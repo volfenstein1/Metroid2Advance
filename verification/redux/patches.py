@@ -1,11 +1,25 @@
-"""Reconstruct the current Advance cartridge and verify both IPS stacking orders."""
+"""Reconstruct Advance and verify that the optional IPS patches commute."""
+from itertools import permutations
 from pathlib import Path
 from subprocess import run
 from sys import argv
 from tempfile import TemporaryDirectory
 
-world, base_patch, ledge, beep = map(Path, argv[1:])
+world, base_patch, ledge, beep, heavy, projectile_fx, arrival = map(Path, argv[1:])
 build = Path("build")
+options = {"ledge": ledge, "beep": beep, "heavy": heavy, "projectile-fx": projectile_fx, "arrival": arrival}
+
+
+def suffix_for(selected):
+    ending = {
+        (False, False): "",
+        (True, False): "-ledge",
+        (False, True): "-slow-beep",
+        (True, True): "-both",
+    }["ledge" in selected, "beep" in selected]
+    return ("-heavy" if "heavy" in selected else "") + ending + (
+        "-projectile-fx" if "projectile-fx" in selected else "") + ("-arrival" if "arrival" in selected else "")
+
 
 with TemporaryDirectory() as temp:
     def apply(source, patch, name, suffix):
@@ -16,9 +30,9 @@ with TemporaryDirectory() as temp:
             raise SystemExit(f"{name} differs from {reference}")
         return output
 
-    base = apply(world, base_patch, "base", "")
-    with_ledge = apply(base, ledge, "ledge", "-ledge")
-    with_beep = apply(base, beep, "beep", "-slow-beep")
-    apply(with_ledge, beep, "ledge-then-beep", "-both")
-    apply(with_beep, ledge, "beep-then-ledge", "-both")
-print("World-to-base, each add-on and both stacking orders matched the linked ROMs.")
+    outputs = {(): apply(world, base_patch, "base", "")}
+    for size in range(1, len(options) + 1):
+        for order in permutations(options, size):
+            outputs[order] = apply(outputs[order[:-1]], options[order[-1]],
+                                   "-then-".join(order), suffix_for(order))
+print("World-to-base and all orders of the five add-ons matched the linked ROMs.")

@@ -228,6 +228,10 @@ static unsigned bg_bank(unsigned tile) {
 
 static void redux_palette(volatile uint16_t *dest, unsigned packed, unsigned bank) {
     const uint16_t *colors = color_sets[active_colors] + 4*bank;
+#ifdef WIDE_HUD
+    static const uint16_t ice[] = {0, 0x7fb7, 0x726a, 0x3d24};
+    if (bank==9 && active_colors>set_Credits) colors=ice;
+#endif
     /* World uses $93 in normal play: black, highlight, midtone, shadow. */
     for (unsigned i = 0; i < 4; i++, packed >>= 2)
         dest[i] = colors[((packed & 3) + 1) & 3];
@@ -245,7 +249,8 @@ static __attribute__((noinline)) unsigned alternate_obj_bank(unsigned tile,unsig
 
 static inline unsigned wide_obj_bank(unsigned tile, unsigned attr) {
     unsigned bank=tile<0x7b && pose_display[tile] ? pose_bank[tile] : obj_banks[tile];
-    if (!(attr&16)) return bank;
+    /* The base palette can cancel the stun bit; retain the freeze marker. */
+    if (!(attr&18)) return bank;
     return alternate_obj_bank(tile,attr,bank);
 }
 

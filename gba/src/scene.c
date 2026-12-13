@@ -1,6 +1,55 @@
 #include "logic.h"
+uint8_t ram[0x8000] __attribute__((section(".ewram.ram")));
 #ifdef WIDE_HUD
 #include "wide_gameplay.h"
+
+unsigned arrival_frame __attribute__((section(".ewram")));
+
+static unsigned arrival_platform __attribute__((section(".ewram")));
+
+/* The raised lift spans the 16-pixel opening. Retire it when Samus
+   first steps or jumps clear so later visits use the cartridge hatch. */
+unsigned wide_on_arrival_platform(void) {
+    if (!arrival_platform) return 0;
+    unsigned x = rd(0xffc2) | rd(0xffc3) << 8;
+    unsigned y = rd(0xffc0) | rd(0xffc1) << 8;
+    return rd(0xd058) == 15 && y == 1908 && x >= 1524 && x <= 1548;
+}
+
+/* LoadA consumes the freshly initialized World save buffer. Set its
+   camera before the room streamer loads the two halves of the gunship. */
+static unsigned arrival_input(unsigned mode, unsigned keys) {
+    if (mode == 2 && !rd(0xd079)) {
+        wr(0xd800, 1956 & 255);
+        /* The hatch spans X=1536..1551. Samus is drawn eight pixels
+           to the right of her stored origin. */
+        wr(0xd802, 1536 & 255);
+        wr(0xd803, 1536 >> 8);
+        wr(0xd804, 1968 & 255);
+        wr(0xd806, 1544 & 255);
+        wr(0xd807, 1544 >> 8);
+        arrival_frame = 1;
+        arrival_platform = 0;
+    } else if (arrival_frame && mode == 4) {
+        /* The arrival replaces the cartridge's blinking spawn delay. */
+        if (arrival_frame == arrival_lift) {
+            wr(0xd066, 0);
+            wr(0xd067, 0);
+        }
+        if (arrival_frame >= arrival_lift && arrival_frame < arrival_roof)
+            wr(0xffc0, rd(0xffc0) - 1);
+        if (++arrival_frame > arrival_roof + 8) {
+            arrival_frame = 0;
+            arrival_platform = 1;
+        }
+        return 0;
+    } else if (mode != 3 && mode != 2) {
+        arrival_frame = 0;
+    }
+    if (arrival_platform && mode != 8 && (mode != 4 || !wide_on_arrival_platform()))
+        arrival_platform = 0;
+    return keys;
+}
 
 /* World owns the wave channel while a health warning plays. Silence it
    between bursts and resume the original playback routine on the next beat.
@@ -25,7 +74,6 @@ unsigned wide_wait_between_beeps(void) {
 #endif
 
 Registers regs;
-uint8_t ram[0x8000] __attribute__((section(".ewram")));
 uint32_t dirty_tiles[16];
 uint8_t map_bank;
 const uint8_t *level_bank;
@@ -171,6 +219,7 @@ void scene_init(void) {
 void scene_step(unsigned keys) {
     uint8_t mode = rd(0xff9b);
 #ifdef WIDE_HUD
+    if (wide_arrival_enabled) keys = arrival_input(mode, keys);
     if (keys & 512) keys |= buttons_held & AIM_DOWN;
 #endif
     buttons_held = keys;

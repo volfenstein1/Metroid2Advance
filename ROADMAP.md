@@ -91,4 +91,8 @@ Choose a small feature set after playing the baseline. A configurable low-energy
 
 **Optional ledge-grab and low-health patches ready for playtesting.** The two patches can be used independently or together. The sound patch adds a quiet gap between low-energy warnings. Samus can catch a ledge when her hand reaches the lip but her boots fall short. Fresh-file runs verified hanging and climbing both sides of the starting ship. [Controls and verification](verification/redux/ledge.md)
 
+**Optional Heavy Physics playtest.** The third IPS keeps full jump height and shortens airtime. The landing-site checks cover short and full jumps, Hi-Jump, Spring Ball, bomb jumps, Space Jump renewal and the gunship ledge with both movement patches active. [Measurements and patch instructions](verification/redux/heavy-physics.md)
+
+**Optional Projectile Effects playtest.** All five beams and missiles have individually animated wakes, from Ice crystals to missile exhaust. The firing replay checks all eight directions and compares gameplay and pixels with the standard Advance build. [Emulator comparison and replay](verification/redux/projectile-effects.md)
+
 **Done when** each chosen feature has a focused playtest, the affected route has been replayed, and the faithful baseline is still available for comparison.

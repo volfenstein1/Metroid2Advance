@@ -889,7 +889,7 @@ static __attribute__((noinline)) void begin_raster(void) {
 void write_window_y(uint8_t wy) {
     ram[0x7f4a] = wy;
 #ifdef WIDE_HUD
-    REG16(0x16) = 0 - wy - VIEW_Y;
+    if (!arrival_frame || !displayed_scenery) REG16(0x16) = 0 - wy - VIEW_Y;
     if (!displayed_scenery && (!hud_playing() || rd(0xd08b) == 0x11 || rd(0xd00e)))
         REG16(0x1e) = 0 - wy - VIEW_Y;
 #else
@@ -928,9 +928,10 @@ void present_lcd(void) {
     REG32(0xb8) = REG32(0xc4) = REG32(0xd0) = REG32(0xdc) = 0;
 #ifdef WIDE_HUD
     unsigned varia=rd(0xd045)&64;
-    if (map_display(~REG16(0x130) & 1023, colors_surface, colors_caveFirst,
+    if (map_display(~REG16(0x130) & 1023, colors_surface,
                     varia ? pose_samusVariaSuit : pose_samusPowerSuit,
                     varia ? obj_samusVariaSuit : obj_samusPowerSuit)) {
+        if (wide_projectile_fx_enabled) wide_present_projectile_fx(0);
         raster_active = 0;
         return;
     }
@@ -1007,12 +1008,12 @@ void present_lcd(void) {
     } else {
         /* BG1 remains the cartridge's live message window. The other
            layers and their scroll registers were latched during VBlank. */
-        REG16(0x0a) = 3 | window_map << 8;
+        if (!arrival_frame) REG16(0x0a) = 3 | window_map << 8;
     }
 #endif
     unsigned wx = rd(0xff4b), wy = rd(0xff4a);
 #ifdef WIDE_HUD
-    REG16(0x14) = 7 - wx - VIEW_X;
+    if (!arrival_frame || style == NONE) REG16(0x14) = 7 - wx - VIEW_X;
     if (style == NONE) REG16(0x1c) = 7 - wx - VIEW_X;
 #else
     REG16(0x14) = REG16(0x1c) = 7 - wx - VIEW_X;
@@ -1037,6 +1038,13 @@ void present_lcd(void) {
     draw_minimap(playing && (lcd & 128));
     draw_wide_hud(playing && (lcd & 128));
     draw_recharge(playing && (lcd & 128));
+    if (wide_projectile_fx_enabled) wide_present_projectile_fx((display & 0x1000) && (lcd & 2));
+    if (arrival_frame && playing && style == SURFACE) {
+        for (unsigned i=0; i<40; i++) {
+            if (arrival_frame<=arrival_lift) OAM[4*i]=0x200;
+            else OAM[4*i+2] |= 1<<10;
+        }
+    }
     if (style == NONE) REG16(0x48) = 0x151a;
     if (playing) {
         if (style == NONE) wide_window(NONE);
@@ -1078,6 +1086,7 @@ void game_main(void) {
     REG16(0x4a) = 0;
 #ifdef WIDE_HUD
     init_wide_hud();
+    if (wide_projectile_fx_enabled) wide_init_projectile_fx();
 #endif
     scene_init();
     for (;;) {

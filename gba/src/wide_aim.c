@@ -5,6 +5,32 @@ enum { player_tile = 512, shot_tile = 576 };
 _Static_assert(sizeof ledge_samusPowerSuit == 4 * LEDGE_FRAMES * 256 * sizeof(uint32_t),
                "ledge frames must be 32x64 objects");
 
+/* Keep corner sensing at World's one-pixel resolution. The second pass
+   needs its own rollback origin, while the camera needs the total movement. */
+unsigned wide_spider_return(void) {
+    static uint8_t pending __attribute__((section(".ewram")));
+    static uint8_t previous[4] __attribute__((section(".ewram")));
+    static uint8_t speed[4] __attribute__((section(".ewram")));
+    if (pending) {
+        for (unsigned i=0;i<4;i++) {
+            wr(0xd027+i,previous[i]);
+            wr(0xd035+i,rd(0xd035+i)+speed[i]);
+        }
+        pending=0;
+    } else if (wide_playfield() && rd(0xd020)==11 && rd(0xd043) && (rd(0xff97)&3)) {
+        for (unsigned i=0;i<4;i++) {
+            previous[i]=rd(0xd027+i);
+            speed[i]=rd(0xd035+i);
+            wr(0xd035+i,0);
+        }
+        wr(0xd027,rd(0xffc2)); wr(0xd028,rd(0xffc3));
+        wr(0xd029,rd(0xffc0)); wr(0xd02a,rd(0xffc1));
+        pending=1;
+        return 0x1083; /* World poseFunc_spiderRoll, with the caller still stacked. */
+    }
+    return pop();
+}
+
 unsigned aim_enabled(void) {
     unsigned pose = rd(0xd020);
     return (buttons_held & 512) && wide_ledge_frame() < 0 && rd(0xff9b) == 4 && !rd(0xd00e) &&
@@ -18,6 +44,11 @@ static unsigned frame_index(void) {
     else if (pose != 0) frame = 4;
     unsigned left = !rd(0xd02b), down = !!(buttons_held & AIM_DOWN);
     return frame + 6*(left + 2*(down + 2*(rd(0xd04d) == 8)));
+}
+
+/* Half-open bounds within the projected 64x64 diagonal OBJ. */
+const uint8_t *wide_aim_bounds(unsigned tile) {
+    return tile < 48 ? bounds_samusPowerSuit + 4*tile : bounds_samusVariaSuit + 4*(tile-48);
 }
 
 unsigned emit_wide_pose(void) {

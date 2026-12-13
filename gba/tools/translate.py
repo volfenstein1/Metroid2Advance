@@ -161,10 +161,42 @@ def widen_gameplay(decoded, symbols):
         assert code == expected, (key, code)
         decoded[key] = length, service + " " + code
 
+    # World 00:2249 reloads a different cannon than the starting suit.
+    # Redirect only this descriptor's source to the original suit tiles.
+    for offset, register, value, advanced in ((11, 65457, 0xa0, 0x224b),
+                                             (14, 65458, 0x43, 0x224c)):
+        replace("loadGraphics", offset, f"wr({register}, A);",
+                f"if (HL == {advanced}) A = {value}; wr({register}, A);")
+
+    # Repeat attached movement as collision-checked one-pixel substeps.
+    # Include the shared fall exit so a contact loss also finishes a substep.
+    bank, first = symbols["poseFunc_spiderBall.fall"]
+    _, end = symbols["poseFunc_spiderRoll.right"]
+    for key, (length, code) in list(decoded.items()):
+        if key[0] == bank and first <= key[1] < end:
+            decoded[key] = length, code.replace("return pop();", "return wide_spider_return();")
+
+    before("collision_samusBottom", 0, "push(HL);",
+           "if (wide_arrival_enabled && wide_on_arrival_platform()) { CY = 1; return pop(); }")
+
+    # Keep the original arc counter for Space Jump, landing and ceiling checks.
+    for name in ("poseFunc_jump.endIf_A", "poseFunc_spinJump.endIf_B"):
+        before(name, 0, "sub8(64);",
+               "if (wide_heavy_physics_enabled) A = wide_heavy_jump_phase(A);")
+    for name, resume in (("poseFunc_jump.moveVertical", 0x17f6),
+                         ("poseFunc_spinJump.endIf_H", 0x1989)):
+        before(name, 0, f"push({resume}); return 7502;",
+               "if (wide_heavy_physics_enabled) A = wide_heavy_jump_step(A);")
+    for name in ("poseFunc_fall.endIf_D", "poseFunc_morphFall.moveVertical"):
+        before(name, 11, f"push({symbols[name][1]+14}); return 7502;",
+               "if (wide_heavy_physics_enabled) A = wide_heavy_fall_step();")
+
     # At World 01:5AAD, HL addresses this enemy's stun counter. Carry its
     # damage/freeze state in two DMG-unused OAM bits through metasprite DMA.
+    # Drops at slot offset 13 always use their own material, even when the
+    # dead enemy had the alternate base palette or a remaining ice counter.
     before("drawEnemySprite_getInfo", 19, "wr(50225, A);",
-           "if (rd(HL)&16) A |= rd(HL+5) ? 2 : 1;")
+           "if (rd(HL+7)) A &= ~16; else if (rd(HL)&16) A |= rd(HL+5) ? 2 : 1;")
     # All six tank actors set permanent pickup flags. World stops increasing
     # capacity at five, although health and the save format support six.
     for name in ("pickup_energyTank", "debugPauseMenu.endIf_F"):
@@ -230,6 +262,14 @@ def widen_gameplay(decoded, symbols):
     for name in ("handleProjectiles.commonBranch", "handleProjectiles.endIf_F"):
         before(name, 8, "A = rd(65433);", "rotate_aim_motion(HL);")
     before("drawProjectiles.endIf_A", 0, "A = rd(65477);", "mark_aim_shot(HL);")
+    # World has accepted an enemy hit and is about to retire the shot.
+    before("handleProjectiles.checkEnemies", 5, "A = 221;",
+           "if (rd(0xd08d) == 1 && wide_projectile_fx_enabled) wide_record_ice_impact();")
+    # Capture each shot immediately before it is written to shadow OAM.
+    before("drawProjectiles", 0, "A = 0;",
+           "if (wide_projectile_fx_enabled) wide_reset_projectile_fx();")
+    before("drawProjectiles.endIf_A", 0x18, "H = 192;",
+           "if (wide_projectile_fx_enabled) wide_record_projectile_fx(HL);")
 
     # The loader walks at most two adjacent map screens. Keep opposing
     # horizontal seams less than 256 pixels apart even at tile alignment.

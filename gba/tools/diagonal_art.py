@@ -39,6 +39,13 @@ def turned_cannon(barrel, cosine, sine):
 def angle_arm(canvas, muzzle, tip_x, tip_y, left, down):
     facing = -1 if left else 1
     root_x, root_y, barrel = take_cannon(canvas, muzzle, tip_x, tip_y, left)
+    if down:
+        # Lowering the forearm exposes armor that World drew as part of the
+        # horizontal cuff. Rebuild its collar and lower seam behind the arm.
+        for v, shades in ((-3, "1223"), (-2, "2123"), (3, "23")):
+            for u, shade in enumerate(shades, start=-1):
+                if (u, v) in barrel:
+                    canvas.setdefault((root_x+facing*u, root_y+v), int(shade))
     # Raise or lower the elbow with the aim. Keep a short segment of the
     # upper arm in front of the torso, with a bright shoulder and shaded cuff.
     elbow_x = root_x + facing*2
@@ -85,10 +92,12 @@ def suit_pixels(entries, base, muzzle=None):
 
 def diagonal_frames(src, base):
     text = (src / "data/sprites_samus.asm").read_text()
-    frames, muzzles = [], []
+    frames, muzzles, bounds = [], [], []
     for missile in range(2):
         weapon = "cannonMissile" if missile else "cannonBeam"
-        muzzle = (src / "gfx/samus" / (weapon+".chr")).read_bytes()[16:32]
+        muzzle = ((src / "gfx/samus/cannonMissile.chr").read_bytes()[16:32]
+                  if weapon == "cannonMissile" else
+                  (src / "gfx/samus/samusPowerSuit.chr").read_bytes()[9*16:10*16])
         for down in range(2):
             for left in range(2):
                 side = "Left" if left else "Right"
@@ -101,33 +110,24 @@ def diagonal_frames(src, base):
                     muzzles.extend(angle_arm(canvas, muzzle, tip_x, tip_y, left, down))
                     assert all(-32 <= x < 32 and -32 <= y < 32 and 0 < v < 12
                                for (x,y),v in canvas.items())
+                    xs, ys = zip(*canvas)
+                    bounds.extend((min(xs)+32, min(ys)+32, max(xs)+33, max(ys)+33))
                     frames.append([sum(canvas.get((tx+x,ty+y),0) << (4*x) for x in range(8))
                                    for ty in range(-32,32,8) for tx in range(-32,32,8)
                                    for y in range(8)])
-    return frames, muzzles
+    return frames, muzzles, bounds
 
 
 # Cuff positions in the oriented 32x64 body cells, measured from the left
 # and top. The last two columns give the barrel angle (cos, sin) in 8.8.
-# 00 holds the ledge. 01–15 are the pull-up.
+# Master-sheet column, near cuff, far cuff, rotation. Keep the hang,
+# pull, tuck, weight transfer and standing silhouettes for each facing.
 ledge_mounts = (
-    # near cuff    far cuff     rotation
-    ((9,34),       (13,36),     (49,251)),
-    ((9,33),       (13,35),     (49,251)),
-    ((9,33),       (13,35),     (66,247)),
-    ((10,33),       (13,35),     (83,242)),
-    ((10,33),       (13,35),     (100,236)),
-    ((11,34),       (13,36),     (120,226)),
-    ((11,35),       (12,37),     (139,215)),
-    ((12,36),       (12,38),     (154,204)),
-    ((13,37),       (12,39),     (168,193)),
-    ((15,38),       (12,40),     (181,181)),
-    ((15,38),       (12,40),     (199,161)),
-    ((15,38),       (12,41),     (215,139)),
-    ((15,37),       (13,39),     (232,108)),
-    ((15,34),       (14,35),     (246,71)),
-    ((16,31),       (14,32),     (254,31)),
-    ((18,28),       (14,28),     (256,0)),
+    (0,  (9,34),  (13,36), (49,251)),
+    (2,  (9,33),  (13,35), (66,247)),
+    (6,  (11,35), (12,37), (139,215)),
+    (10, (15,38), (12,40), (199,161)),
+    (15, (18,28), (14,28), (256,0)),
 )
 
 
@@ -146,14 +146,16 @@ def ledge_frames(src, base, suit_row):
     text = (src / "data/sprites_samus.asm").read_text()
     words = []
     for weapon in ("cannonBeam", "cannonMissile"):
-        muzzle = (src / "gfx/samus" / (weapon+".chr")).read_bytes()[16:32]
+        muzzle = ((src / "gfx/samus/cannonMissile.chr").read_bytes()[16:32]
+                  if weapon == "cannonMissile" else
+                  (src / "gfx/samus/samusPowerSuit.chr").read_bytes()[9*16:10*16])
         for left, side in enumerate(("Right","Left")):
             entries = sprite_entries(text, "sprite_samusStand"+side)
             tip_x, tip_y = next((x,y) for y,x,t,a in entries if t == 9)
             _, _, barrel = take_cannon(suit_pixels(entries, base), muzzle, tip_x, tip_y, left)
             standing = suit_pixels(entries, base, muzzle)
             facing = -1 if left else 1
-            for frame, (near, far, angle) in enumerate(ledge_mounts):
+            for frame, near, far, angle in ledge_mounts:
                 body = []
                 for y in range(64):
                     row = (2*suit_row+left)*64+y

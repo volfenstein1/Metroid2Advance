@@ -432,7 +432,7 @@ static void minimap_tile(unsigned i,unsigned edges) {
     unsigned fill=edges&mini_visited ? mini_copper : mini_background;
     unsigned wall=edges&mini_visited ? mini_outline : mini_grid;
     unsigned doors=edges>>4;
-    volatile uint32_t *tile=(volatile uint32_t *)0x06010000+8*(mini_tile+i%3+4*(i/3));
+    volatile uint32_t *tile=(volatile uint32_t *)0x06010000+8*(mini_tile+i);
     for (unsigned y=0;y<8;y++) {
         unsigned end=y==0 ? mini_north : y==7 ? mini_south : 0;
         uint32_t row;
@@ -458,22 +458,23 @@ static void minimap_tile(unsigned i,unsigned edges) {
 
 static void draw_minimap(unsigned show) {
     volatile uint16_t *marker=OAM+4*mini_marker_obj, *map=marker+4;
-    uint16_t cells[9];
+    uint16_t cells[mini_count];
     /* Publish the new survey once the destination has finished fading in. */
     enum mini_update update=show && rd(0xff9b)==4 && !rd(0xd00e) && rd(0xd07e)==0x93
         ? wide_minimap_cells(cells) : mini_hidden;
     if (update==mini_hidden) { marker[0]=map[0]=0x200; return; }
     if (update==mini_changed) {
-        static uint16_t rendered[9];
-        for (unsigned i=0;i<9;i++) {
+        static uint16_t rendered[mini_count] __attribute__((section(".ewram")));
+        for (unsigned i=0;i<mini_count;i++) {
             if (cells[i]+1==rendered[i]) continue;
             minimap_tile(i,cells[i]);
             rendered[i]=cells[i]+1;
         }
     }
-    map[0]=2; map[1]=214|(2u<<14); map[2]=mini_tile|(mini_bank<<12);
-    marker[0]=(rd(0xff97)&8) ? 10 : 0x200;
-    marker[1]=222; marker[2]=mini_marker_tile|(mini_bank<<12);
+    enum { map_x=240-2-8*mini_columns, map_y=2 };
+    map[0]=map_y; map[1]=map_x|(2u<<14); map[2]=mini_tile|(mini_bank<<12);
+    marker[0]=(rd(0xff97)&8) ? map_y+8*mini_player_row : 0x200;
+    marker[1]=map_x+8*mini_player_col; marker[2]=mini_marker_tile|(mini_bank<<12);
 }
 
 static void draw_wide_hud(unsigned show) {
@@ -739,6 +740,25 @@ static void prepare_scenery(unsigned prewarm) {
     }
 }
 
+/* The cartridge rail is recessed below the surrounding roof. Draw the
+   lift deck in that recess as its collision surface reaches roof height. */
+enum { lift_deck_tile = 410, hatch_index = ((1936/8)&31)*32 + ((1536/8)&31) };
+
+static void draw_lift_deck(volatile uint16_t *map, unsigned height) {
+    static const uint32_t rows[] = {
+        /* The soles meet row two of this map tile in the standing pose. */
+        0, 0, 0x22222222, 0x33333333,
+        0x43344334, 0x44344344, 0x44344344, 0x43344334,
+    };
+    volatile uint32_t *tile=(volatile uint32_t *)0x06000000 + lift_deck_tile*8;
+    for (unsigned row=0; row<8; row++)
+        tile[row]=row+height<8 ? 0 : rows[row+height-8];
+    const uint8_t *banks=area_tiles(world_word(0xd80d));
+    unsigned entry=lift_deck_tile | (banks[0xe0]<<12);
+    map[hatch_index]=entry;
+    map[hatch_index+1]=entry;
+}
+
 static void present_scenery(unsigned cx, unsigned cy) {
     for (unsigned depth=MIDDLE; depth<=FAR; depth++) {
         struct scenery_plane *plane=&distant.plane[depth];
@@ -756,6 +776,14 @@ static void present_scenery(unsigned cx, unsigned cy) {
         (void)REG32(0xdc);
         transfer_front = 0;
     }
+    if (wide_arrival_enabled) {
+        volatile uint16_t *map=(volatile uint16_t *)0x0600f800;
+        if (wide_on_arrival_platform()) draw_lift_deck(map,8);
+        else if ((map[hatch_index]&1023)==lift_deck_tile) {
+            map[hatch_index]=room_front[hatch_index];
+            map[hatch_index+1]=room_front[hatch_index+1];
+        }
+    }
     REG16(0x08) = 3 | (31<<8);
     REG16(0x0c) = 3 | (prepared_scenery==LAVA ? 0 : 4) | (7<<8);
     REG16(0x0e) = 3 | (27<<8);
@@ -766,6 +794,64 @@ static void present_scenery(unsigned cx, unsigned cy) {
     REG16(0x12) = REG16(0x1a) = cy-80;
     REG16(0x1c) = distant.plane[FAR].scroll;
     REG16(0x1e) = cy-80;
+}
+
+/* Bank F screens 75 and 76 share the hull. Only these five spans
+   belong to it. Keep the hillside and floor on their stationary layer. */
+static void prepare_arrival_maps(void) {
+    volatile uint16_t *ground = (volatile uint16_t *)0x0600c800;
+    volatile uint16_t *ship = (volatile uint16_t *)0x0600d000;
+    static const uint8_t left[] = {92,91,90,90,93};
+    static const uint8_t right[] = {100,101,102,102,99};
+    const uint8_t *banks = area_tiles(world_word(0xd80d));
+    REG32(0xd4) = (unsigned)room_front;
+    REG32(0xd8) = (unsigned)ground;
+    REG32(0xdc) = 0x84000000 | 512;
+    (void)REG32(0xdc);
+    volatile unsigned empty = 400 | (400u << 16);
+    REG32(0xd4) = (unsigned)&empty;
+    REG32(0xd8) = (unsigned)ship;
+    REG32(0xdc) = 0x85000000 | 512;
+    (void)REG32(0xdc);
+    for (unsigned row=0; row<5; row++) {
+        unsigned y=121+row;
+        for (unsigned x=left[row]; x<=right[row]; x++) {
+            const uint8_t *screen=screen_pointer(15,x,y);
+            unsigned block=screen[(y&15)*16+(x&15)];
+            for (unsigned j=0; j<4; j++) {
+                unsigned i=((2*y+(j>>1))&31)*32+((2*x+(j&1))&31);
+                unsigned tile=ram[0x5a00+4*block+j];
+                ground[i]=400;
+                if (tile!=255) ship[i]=(tile<128 ? tile+256 : tile) | (banks[tile]<<12);
+            }
+        }
+    }
+    /* Extend the engine pods to the landing surface at world Y=2032. */
+    static const uint32_t gear[] = {
+        0x00132100,0x00132100,0x00132100,0x00132100,
+        0x00132100,0x00132100,0x00122100,0x00111100,
+        0x00132100,0x00132100,0x00132100,0x00132100,
+        0x01222210,0x12333321,0x12222221,0x11111111,
+    };
+    volatile uint32_t *tiles=(volatile uint32_t *)0x06000000 + 408*8;
+    for (unsigned i=0; i<16; i++) tiles[i]=gear[i];
+    for (unsigned y=248; y<254; y++) {
+        unsigned entry=(banks[0xde]<<12) | (y==253 ? 409 : 408);
+        unsigned row=(y&31)*32;
+        if (ship[row+28]==400) ship[row+28]=entry;
+        if (ship[row+5]==400) ship[row+5]=entry;
+    }
+}
+
+static void present_arrival(void) {
+    unsigned y=world_word(0xffc0);
+    if (y>=1908 && y<1916) draw_lift_deck((volatile uint16_t *)0x0600d000,1916-y);
+    unsigned remaining=arrival_frame<arrival_touchdown ? arrival_touchdown-arrival_frame : 0;
+    REG16(0x08)=3 | (25<<8);
+    REG16(0x0a)=26<<8;
+    REG16(0x14)=rd(0xc206)-40-view_x_offset;
+    REG16(0x16)=rd(0xc205)-8-view_y_offset+(remaining*(remaining+96))/144;
+    REG16(0x48)=0x1f1f;
 }
 
 /* Clip the view at each blocked side of the current authored map screen.
@@ -827,6 +913,12 @@ static void scenery_vblank(void) {
     }
     if (prepared_scenery) {
         wide_window(prepared_scenery);
+        if (arrival_frame && prepared_scenery==SURFACE) {
+            /* The camera can scroll as the lift rises, but the ship and
+               hillside share the same world-space map throughout. */
+            if (arrival_frame<=2) prepare_arrival_maps();
+            present_arrival();
+        }
     }
     displayed_scenery = prepared_scenery;
 }

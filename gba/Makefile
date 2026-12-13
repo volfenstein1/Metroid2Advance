@@ -263,21 +263,42 @@ build/wide-video.o: src/video.c src/wide_gameplay.h src/wide_map.h src/redux_vid
 build/wide-ledge.o: src/wide_ledge.c src/wide_gameplay.h src/wide_map.h src/logic.h | build
 	$(CLANG) $(CFLAGS) -c $< -o $@
 
-# Keep the layout fixed so both IPS overlays can be applied in either order.
-WIDE_OBJ := $(filter-out build/scene.o build/video.o $(WIDE_BANKS:build/wide/%.c=build/generated/%.o),$(OBJ)) $(WIDE_BANKS:.c=.o) build/wide-scene.o build/wide-map.o build/wide-aim.o build/wide-ledge.o build/wide-video.o
-WIDE_STEMS := metroid2-wide metroid2-wide-ledge metroid2-wide-slow-beep metroid2-wide-both
-WIDE_ELF := $(addprefix build/,$(addsuffix .elf,$(WIDE_STEMS)))
+build/wide-physics.o: src/wide_physics.c src/wide_gameplay.h src/logic.h | build
+	$(CLANG) $(CFLAGS) -c $< -o $@
+
+build/generated/projectile_art.h: tools/projectile_art.py $(REF)/SRC/gfx/samus/samusPowerSuit.chr | build
+	mkdir -p $(@D)
+	$(PYTHON) -B $< $@ $(word 2,$^)
+
+build/wide-projectile-fx.o: src/wide_projectile_fx.c src/wide_gameplay.h src/logic.h build/generated/projectile_art.h
+	$(CLANG) $(CFLAGS) -Ibuild/generated -c $< -o $@
+
+# Keep the layout fixed so the IPS overlays can be applied in any order.
+WIDE_OBJ := $(filter-out build/scene.o build/video.o $(WIDE_BANKS:build/wide/%.c=build/generated/%.o),$(OBJ)) $(WIDE_BANKS:.c=.o) build/wide-scene.o build/wide-map.o build/wide-aim.o build/wide-ledge.o build/wide-physics.o build/wide-projectile-fx.o build/wide-video.o
+WIDE_STEMS := metroid2-wide metroid2-wide-ledge metroid2-wide-slow-beep metroid2-wide-both \
+              metroid2-wide-heavy metroid2-wide-heavy-ledge metroid2-wide-heavy-slow-beep metroid2-wide-heavy-both
+with_projectile_fx = $(1) $(addsuffix -projectile-fx,$(1))
+with_arrival = $(1) $(addsuffix -arrival,$(1))
+wide_variants = $(call with_arrival,$(call with_projectile_fx,$(1)))
+wide_option_objects = $(patsubst %,build/options/%.o,$(call wide_variants,$(1)))
+WIDE_ELF := $(patsubst %,build/%.elf,$(call wide_variants,$(WIDE_STEMS)))
 WIDE_ROM := $(WIDE_ELF:.elf=.gba)
-build/options/metroid2-wide-ledge.o build/options/metroid2-wide-both.o: LEDGE := 1
-build/options/metroid2-wide-slow-beep.o build/options/metroid2-wide-both.o: SLOW_BEEP := 1
+WIDE_BASE_ROM := $(patsubst %,build/%.gba,$(WIDE_STEMS))
+WIDE_LEDGE_STEMS := $(filter %-ledge %-both,$(WIDE_STEMS))
+$(call wide_option_objects,$(WIDE_LEDGE_STEMS)): LEDGE := 1
+$(call wide_option_objects,$(filter %-slow-beep %-both,$(WIDE_STEMS))): SLOW_BEEP := 1
+$(call wide_option_objects,$(filter metroid2-wide-heavy%,$(WIDE_STEMS))): HEAVY_PHYSICS := 1
+$(patsubst %,build/options/%.o,$(call with_arrival,$(addsuffix -projectile-fx,$(WIDE_STEMS)))): PROJECTILE_FX := 1
+$(filter %-arrival.o,$(call wide_option_objects,$(WIDE_STEMS))): ARRIVAL := 1
 build/options/%.o: src/wide_options.S Makefile | build
 	mkdir -p $(@D)
-	$(CLANG) $(TARGET) -DLEDGE=$(or $(LEDGE),0) -DSLOW_BEEP=$(or $(SLOW_BEEP),0) -c $< -o $@
+	$(CLANG) $(TARGET) -DARRIVAL=$(or $(ARRIVAL),0) -DLEDGE=$(or $(LEDGE),0) -DSLOW_BEEP=$(or $(SLOW_BEEP),0) \
+		-DHEAVY_PHYSICS=$(or $(HEAVY_PHYSICS),0) -DPROJECTILE_FX=$(or $(PROJECTILE_FX),0) -c $< -o $@
 
 $(WIDE_ELF): build/%.elf: $(WIDE_OBJ) build/options/%.o gba.ld
 	$(CLANG) $(TARGET) -nostdlib -fuse-ld=lld -Wl,-T,gba.ld,-Map,$(@:.elf=.map) $(filter-out gba.ld,$^) -o $@
 
-build/metroid2-wide.gba build/metroid2-wide-slow-beep.gba: DROP_ART := --remove-section=.ledge_art
+$(patsubst %,build/%.gba,$(call wide_variants,$(filter-out $(WIDE_LEDGE_STEMS),$(WIDE_STEMS)))): DROP_ART := --remove-section=.ledge_art
 $(WIDE_ROM): build/%.gba: build/%.elf tools/header.py
 	$(OBJCOPY) $(DROP_ART) -O binary $< $@
 	$(PYTHON) tools/header.py $@
@@ -289,6 +310,8 @@ PATCH_DIR := ../releases/playtest
 PATCH_BASE := $(PATCH_DIR)/Advance-playtest.bps
 PATCH_LEDGE := $(PATCH_DIR)/Ledge-hang.ips
 PATCH_BEEP := $(PATCH_DIR)/Slower-low-health-beep.ips
+PATCH_HEAVY := $(PATCH_DIR)/Heavy-physics.ips
+PATCH_PROJECTILE_FX := $(PATCH_DIR)/Projectile-effects.ips
 $(PATCH_DIR):
 	mkdir -p $@
 # The translator validates this reconstruction against the World SHA-256.
@@ -298,7 +321,15 @@ $(PATCH_LEDGE): build/metroid2-wide.gba build/metroid2-wide-ledge.gba | $(PATCH_
 	flips --create --ips $^ $@
 $(PATCH_BEEP): build/metroid2-wide.gba build/metroid2-wide-slow-beep.gba | $(PATCH_DIR)
 	flips --create --ips $^ $@
-patches: $(PATCH_BASE) $(PATCH_LEDGE) $(PATCH_BEEP)
+$(PATCH_HEAVY): build/metroid2-wide.gba build/metroid2-wide-heavy.gba | $(PATCH_DIR)
+	flips --create --ips $^ $@
+$(PATCH_PROJECTILE_FX): build/metroid2-wide.gba build/metroid2-wide-projectile-fx.gba | $(PATCH_DIR)
+	flips --create --ips $^ $@
+PATCH_ARRIVAL := $(PATCH_DIR)/Gunship-arrival.ips
+$(PATCH_ARRIVAL): build/metroid2-wide.gba build/metroid2-wide-arrival.gba | $(PATCH_DIR)
+	flips --create --ips $^ $@
+
+patches: $(PATCH_ARRIVAL) $(PATCH_BASE) $(PATCH_LEDGE) $(PATCH_BEEP) $(PATCH_HEAVY) $(PATCH_PROJECTILE_FX)
 .PHONY: patches
 
 build/check-wide: $(VERIFY)/redux/passage.c $(VERIFY)/redux/wide.c $(VERIFY)/replay.c $(VERIFY)/replay.h | build
@@ -312,7 +343,17 @@ check-ledge: wide build/metroid2-wide-ledge.gba build/check-ledge
 	build/check-ledge "$(WORLD)" build/metroid2-wide-ledge.gba
 .PHONY: check-ledge
 
-check-wide: wide build/check-wide check-ledge
+build/check-spider: $(VERIFY)/redux/spider.c $(VERIFY)/replay.c $(VERIFY)/replay.h | build
+	$(CC) -std=gnu11 -O2 -Wall -Wextra $(filter %.c,$^) -lmgba -o $@
+
+check-spider: $(WIDE_BASE_ROM) build/check-spider
+	build/check-spider "$(WORLD)" build/metroid2-wide.gba
+	build/check-spider "$(WORLD)" build/metroid2-wide-ledge.gba
+	build/check-spider "$(WORLD)" build/metroid2-wide-slow-beep.gba
+	build/check-spider "$(WORLD)" build/metroid2-wide-both.gba
+.PHONY: check-spider
+
+check-wide: wide build/check-wide check-ledge check-spider
 	build/check-wide "$(WORLD)" build/metroid2-wide.gba $(VERIFY)/passage/route.txt
 .PHONY: check-wide
 
@@ -320,7 +361,7 @@ build/check-health: $(VERIFY)/redux/low-health.c $(VERIFY)/replay.c $(VERIFY)/re
 	$(CC) -std=gnu11 -O2 -Wall -Wextra $(filter %.c,$^) -lmgba -o $@
 
 check-patches: patches $(WIDE_ROM) build/check-health check-ledge
-	$(PYTHON) $(VERIFY)/redux/patches.py "$(WORLD)" $(PATCH_BASE) $(PATCH_LEDGE) $(PATCH_BEEP)
+	$(PYTHON) $(VERIFY)/redux/patches.py "$(WORLD)" $(PATCH_BASE) $(PATCH_LEDGE) $(PATCH_BEEP) $(PATCH_HEAVY) $(PATCH_PROJECTILE_FX) $(PATCH_ARRIVAL)
 	build/check-ledge "$(WORLD)" build/metroid2-wide-slow-beep.gba off
 	build/check-ledge "$(WORLD)" build/metroid2-wide-both.gba
 	build/check-health "$(WORLD)" build/metroid2-wide.gba original
@@ -328,3 +369,46 @@ check-patches: patches $(WIDE_ROM) build/check-health check-ledge
 	build/check-health "$(WORLD)" build/metroid2-wide-slow-beep.gba slow
 	build/check-health "$(WORLD)" build/metroid2-wide-both.gba slow
 .PHONY: check-patches
+
+# Starting cannon artwork must survive both missile controls.
+build/check-cannon: $(VERIFY)/redux/cannon.c $(VERIFY)/replay.c $(VERIFY)/replay.h | build
+	$(CC) -std=gnu11 -O2 -Wall -Wextra $(filter %.c,$^) -lmgba -o $@
+
+check-cannon: $(WIDE_BASE_ROM) build/check-cannon
+	build/check-cannon "$(WORLD)" build/metroid2-wide.gba
+	build/check-cannon "$(WORLD)" build/metroid2-wide-ledge.gba
+	build/check-cannon "$(WORLD)" build/metroid2-wide-slow-beep.gba
+	build/check-cannon "$(WORLD)" build/metroid2-wide-both.gba
+.PHONY: check-cannon
+check-wide: check-cannon
+
+build/check-heavy-physics: $(VERIFY)/redux/heavy-physics.c $(VERIFY)/replay.c $(VERIFY)/replay.h | build
+	$(CC) -std=gnu11 -O2 -Wall -Wextra $(filter %.c,$^) -lmgba -o $@
+
+check-heavy-physics: $(filter build/metroid2-wide-heavy%,$(WIDE_BASE_ROM)) build/check-heavy-physics
+	build/check-heavy-physics "$(WORLD)" build/metroid2-wide-heavy.gba
+	build/check-heavy-physics "$(WORLD)" build/metroid2-wide-heavy-ledge.gba ledge
+	build/check-heavy-physics "$(WORLD)" build/metroid2-wide-heavy-slow-beep.gba
+	build/check-heavy-physics "$(WORLD)" build/metroid2-wide-heavy-both.gba ledge
+.PHONY: check-heavy-physics
+check-patches: check-heavy-physics
+
+build/check-projectile-effects: $(VERIFY)/redux/projectile-effects.c $(VERIFY)/replay.c $(VERIFY)/replay.h | build
+	$(CC) -std=gnu11 -O2 -Wall -Wextra $(filter %.c,$^) -lmgba -o $@
+
+check-projectile-effects: build/check-projectile-effects \
+                         build/metroid2-wide.gba build/metroid2-wide-projectile-fx.gba \
+                         build/metroid2-wide-heavy-both.gba build/metroid2-wide-heavy-both-projectile-fx.gba
+	build/check-projectile-effects build/metroid2-wide.gba build/metroid2-wide-projectile-fx.gba
+	build/check-projectile-effects build/metroid2-wide-heavy-both.gba build/metroid2-wide-heavy-both-projectile-fx.gba
+	build/check-projectile-effects build/metroid2-wide.gba build/metroid2-wide-projectile-fx.gba --impact $(VERIFY)/passage/route.txt
+.PHONY: check-projectile-effects
+check-patches: check-projectile-effects
+
+build/check-arrival: $(VERIFY)/redux/arrival.c $(VERIFY)/replay.c $(VERIFY)/replay.h | build
+	$(CC) -std=gnu11 -O2 -Wall -Wextra $(filter %.c,$^) -lmgba -o $@
+
+check-arrival: build/check-arrival build/metroid2-wide-arrival.gba
+	build/check-arrival "$(WORLD)" build/metroid2-wide-arrival.gba
+.PHONY: check-arrival
+check-patches: check-arrival

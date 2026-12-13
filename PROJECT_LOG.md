@@ -2,6 +2,234 @@
 
 Add dated entries at the top after a milestone, a test result, or a decision that affects the port. Record what changed, how it was checked, and what comes next. For a corrected interpretation of the disassembly, include the ROM bank and address plus the bytes or trace that support the correction.
 
+## 2026-12-13 — Metroid II Advance v1.2.0
+
+The release adds Gunship Arrival, Heavy Physics and Projectile Effects alongside the updated Ledge Hang and Slower Low-Health Beep patches. The README shows the new pause screens, opening sequence, compact Power echoes, ledge pull-up and gameplay HUD. The versioned downloads reconstructed the linked base and every add-on combination from World, including all 120 orders of the five patches. The release base and effects patches also passed the cave impact replay. The immediately preceding Advance and patch suites passed in 114.811 s. The faithful ROM matches the earlier full campaign build. Packaging and screenshot work were untimed. [Downloads and installation](https://github.com/volfenstein1/Metroid2Advance/releases/tag/v1.2.0)
+
+## 2026-12-13 — Even spacing between Power Beam echoes
+
+One empty pixel separates the visible bolt and first echo, and the first and second echoes. Placement accounts for diagonal silhouettes and the half-pixel center of the mirrored bolt tile. The replay measured both gaps in all eight directions. The focused flight capture passed in 34.359 s and the Advance and patch suites passed in 114.811 s. Development time was unmeasured. [Animation](verification/redux/projectile-previews/power.gif)
+
+## 2026-12-13 — Compact Power Beam trail
+
+The two echoes now follow at 6 and 11 pixels. Horizontal shots taper from 3 × 2 pixels to 2 × 1. Together the diagonal echoes have eight opaque pixels, so the flight fixture now checks that exact minimum for Power. The eight-direction replay passed in 39.282 s and the Advance and patch suites passed in 106.426 s. The all-beams save fired each weapon on the rebuilt ROM. Development time was unmeasured. [Animation](verification/redux/projectile-previews/power.gif)
+
+## 2026-12-13 — Tapered Power Beam afterimages
+
+A second, dimmer echo follows the first. Horizontal shots taper from a 5 × 3 echo at 10 pixels to a 3 × 2 echo at 20 pixels. The eight-direction flight comparison passed in 43.697 s, including checks against the live bolt tile and Samus’s silhouette. The Advance and patch suites passed in 113.658 s. The refreshed all-beams ROM fired all five beams from the existing save. Development time was unmeasured. [Animation](verification/redux/projectile-previews/power.gif)
+
+## 2026-12-13 — Single smaller Power Beam echo
+
+One amber echo now follows the bolt at 10 pixels. A horizontal echo uses 5 × 3 pixels and keeps the original core and rim. Flight checks passed for all eight directions, including sprite clearance. The all-beams save fired each beam on the refreshed playtest. [Animation](verification/redux/projectile-previews/power.gif)
+
+The first combined verification process ended on SIGTERM. The complete Advance and patch suites passed on retry in 107.802 s. Development time and the interrupted run were unmeasured.
+
+## 2026-12-13 — Power Beam afterimages use the bolt sprite
+
+Both echoes copy the World Power Beam’s core and rim, including the Advance diagonal rotation. Amber shading keeps the nearer copy brighter. The flight fixture compares each echo against the live bolt tile and checks clearance around Samus across eight directions. [Emulator comparison](verification/redux/projectile-previews/power.gif)
+
+The Advance and patch suites passed in 108.514 s. The cave impact capture took 11.367 s, and the refreshed all-beams playtest fired all five beams from the existing save in 1.908 s. Development time was partially measured. The faithful ROM matches the preceding full campaign build.
+
+## 2026-12-13 — Projectile trail clearance and Power Beam echoes
+
+Power leaves two separate amber echoes at 10 and 20 pixels behind the shot. Each weapon’s wake clears the displayed suit and cannon by one pixel. The new running-shot comparison exposed a one-update delay firing Spazer to the left on the previous playtest too. Transferring wake tiles by DMA and starting the split beams’ wakes at age six kept the run in sync. The Power impact control checks the enemy’s death transition before its slot becomes a health drop. [Power in motion](verification/redux/projectile-previews/power.gif) · [Six-weapon comparison](verification/redux/projectile-effects-preview.png)
+
+The applied-patch flight and cave impact captures passed in 41.298 s and 10.192 s. The replay checked opaque wake pixels against the baseline suit art on diagonal shots and while running in either direction with each weapon. Four Varia diagonal Power launches passed in 7.978 s. All 121 playback samples matched the emulator crops and timings. The Advance and patch suites passed together in 113.536 s, including all 120 add-on orders. The existing all-beams save fired all five beams on the refreshed ROM in 1.879 s. Some runs overlapped. Development time was partially measured. The faithful cartridge hash still matches the build that passed the preceding full campaign replay.
+
+## 2026-12-13 — Advance pause screens
+
+The room and sector maps share a blue-on-black map field with free panning. Select switches style, and L/R browses sectors. The suit and helmet keep the equipped armor colors. Both screens use the same header and footer rules, and the map leaves five pixels above and below its tank counts. Suit Status identifies the equipped beam with a yellow check. [Map captures](verification/redux/pause-map-connections.png) · [Suit Status](verification/redux/suit-status.png)
+
+At native resolution the sector and suit captures matched the approved mockups after RGB555 conversion. The room map showed 30 additional terrain pixels in the two columns exposed by the wider viewport. The Tower save marker test previously sampled an overlapping visor pixel. Sampling the exposed save glyph resolved the failure. The first Advance comparison took 30.621 s before that correction. The final Advance suite passed in 68.128 s. A separate 0.941 s check verified sector wrapping in both directions and the tank spacing. Development time was partially measured.
+
+All 120 five-add-on patch orders matched the linked builds. The existing all-beams save loaded and fired each beam in the refreshed playtest ROM (1.576 s). The optional projectile-effects impact fixture reproduced its documented Power Beam miss on frame 2396. The other patch checks passed in 58.806 s. The full faithful campaign suite with the documented reference SCX correction passed in 21m52.298s. Some runs overlapped.
+
+## 2026-12-13 — Ledge arm seams
+
+Closed the transparent slits between the upper arm and torso in the tuck and weight-transfer drawings, and filled the smaller sleeve breaks in the hang and pull. Both suits use their existing armor shades. The two-hull replay passed in 7.158 s including the rebuild. All 120 patch orders matched the linked builds in 7.055 s. [Arm close-ups before and after](verification/redux/ledge-arm-comparison.png) · [In-game animation](verification/redux/ledge-pull-up.gif)
+
+## 2026-12-13 — Ledge sprite pixel repairs
+
+Filled 35 transparent pixels at armor seams on the indexed ledge sheet, including the Varia shoulder and the tucked arm and leg. Reviewed the hang and four pull-up poses in both directions, for each suit and cannon. All 40 packed variants matched the linked ROM. The two-hull ledge replay passed in 7.430 s including the build, and all 120 add-on orders matched in 7.099 s. [In-game pull-ups](verification/redux/ledge-pull-up.gif)
+
+## 2026-12-13 — Four-pose ledge climb
+
+The pull-up uses four poses after the hang, matching the World spin jump and Morph Ball counts. Each pose spans four gameplay updates. The ledge replay passed on both sides of the hull in 15.402 s including the rebuild. The Heavy Physics climb passed, and all 120 add-on orders matched the linked builds in 7.078 s. [Recorded pull-ups](verification/redux/ledge-pull-up.gif)
+
+## 2026-12-13 — One fewer ledge pull-up pose
+
+The pull-up now uses 14 distinct drawings after the stationary hang, down from 15. Samus settles into the standing silhouette one update earlier during the final horizontal movement. The climb still takes 16 updates. Both gunship ledge approaches passed in 15.496 s including the build, the Heavy Physics climb passed, and all 120 add-on orders matched the linked builds in 7.044 s. [Both directions in mGBA](verification/redux/ledge-pull-up.gif)
+
+## 2026-12-13 — Visible contact on the gunship lift
+
+The lift supported Samus at roof height, but the hatch rail was seven empty pixel rows below her boots. The renderer now draws the moving deck as it emerges from the recess and keeps it visible while the raised lift supports her. On updates 166 and 178, both boot soles touch the deck across the transition to normal gameplay. [In-game animation](verification/redux/gunship-arrival.gif)
+
+The arrival fixture passed in 3.027 s including the rebuild. It checks the rendered contact, pause and resume, both roof exits, jumping back through the hatch, and Continue. Development time was partially measured. Verification covered the affected playtest builds.
+
+## 2026-12-13 — Landing camera and ship-area playtest
+
+The camera now starts at world X=1544, centered on the hatch and hull. The gold hull edges stayed at screen X=18 and 221 throughout the fully visible descent and touchdown. A longer walk found that the lift stopped eight pixels below the surrounding roof. Its 48-pixel rise now ends at Y=1908. [In-game animation](verification/redux/gunship-arrival.gif)
+
+| Objective and start | Hypothesis and success condition | Observed result and decision |
+| --- | --- | --- |
+| Walk off either side from the centered roof snapshot, bank F, X=1536, starting inventory | Sustained left or right should reach the exterior floor at Y=2004 | The original 120-update probes stopped at X=1525 and 1547, both still at Y=1916. The three-branch run took 1.685 s. Raise the lift to the adjacent roof height. |
+| Repeat from the level roof and jump vertically through the hatch | Walk onto both exterior floors, then verify the lift retires when Samus jumps clear | Both walks landed outside. The vertical jump returned through the opening and landed inside at Y=1964. The permanent fixture also pauses on the lift, resumes, and checks Continue from occupied SRAM. |
+| Check the landing camera against the 240-pixel screen | Both gold hull edges should have equal margins during descent | The original edges at X=26 and 229 put the center eight pixels to the right. Moving the initial camera eight pixels right gave equal margins on every sampled update from 40 through 112. |
+
+Both fresh-file playtests went from the roof to the first cave and back on the arrival-only and all-options ROMs. From identical occupied-slot SRAM, the base and arrival ROMs also matched all 240 × 160 pixels and the replay state fields across 2,707 inputs, fired twice in the cave, and settled at (1610,1924) on the ship. The comparison took 9.311 s. Arrival and ledge checks took 5.468 s, and the five-add-on matrix took 7.038 s. Some runs overlapped. Exploration time was partially measured. The broader Advance suite passed in 63.057 s, including ship-underside movement, terrain samples and SRAM cold boots. The full campaign suite was not run for this local playtest.
+
+## 2026-12-13 — Centered gunship hatch lift
+
+Moved the fresh-file spawn eight pixels right. On lift frame 145 the visor rim spans screen X=125–131 above the hatch rail at X=120–135. The raised platform supports Samus while she stands and steps off in either direction. It retires once she leaves. [Updated animation](verification/redux/gunship-arrival.gif)
+
+The arrival-only check passed in 1.468 s including the rebuild. The all-options ROM passed the same pixel, roof movement and Continue checks. The option-off ship-edge fixture matched World, and all 120 patch orders matched the linked builds in 6.943 s. Exploration time was partially measured. The full campaign suite was not run for this correction.
+
+## 2026-12-13 — Optional gunship arrival
+
+A new file can now open with the bank F gunship descending onto its struts. After touchdown, the hatch lift raises Samus 40 pixels to a playable spot on the left lip of the roof opening. The hull spans World screens 75 and 76. Drawing it on a separate background keeps the hillside stationary and lets the hatch cover Samus during the lift. The option uses the new-file branch of LoadA. Continue restores the saved position. [In-game animation](verification/redux/gunship-arrival.gif)
+
+The arrival fixture tracked hull pixels, lift displacement, input lock, roof movement and a cold boot with an occupied save slot. It passed in 2.461 s including the rebuild. The all-options ROM passed in 1.607 s. All 120 orders of the five add-ons matched linked ROMs in 6.923 s. The Advance and patch suites ran for 75.828 s. The Advance checks passed. The Projectile Effects Power Beam control missed its cave enemy on frame 2396, also reproduced on the December 12 build. The full campaign suite was not run. Development time was partially measured.
+
+## 2026-12-13 — Consistent Heavy Physics descent
+
+Jumps and walk-offs now accelerate on the same curve. A full standing jump still rises 69 pixels and lands on update 65, previously 78. The Space Jump gate opens 13 pixels below the apex. All four movement fixtures passed in 36.920 s and all 24 patch orders matched in 1.520 s. Refreshed the local playtest patches and combined All-beams ROM. [Movement measurements](verification/redux/heavy-physics.md)
+
+## 2026-12-12 — Matching pause-map frames and icons
+
+Both map views use the same outer border, header, footer, viewport and legend placement. Their backgrounds have no grid. The Room Map now uses the equipped suit's helmet in its legend and at Samus's position, matching the Sector Map. Collected items use the same solid green circle in both views. [Both views at the first cave](verification/redux/pause-map-connections.png)
+
+The focused Advance suite passed in 39.530 s, including the World terrain comparison beneath the new helmet, matching legend pixels, the solid collected marker, clear unexplored background, common frame, map connections, panning and cold boots. The two captures took 2.741 s. All 24 add-on orders matched the linked builds in 1.523 s. The combined ROM loaded the existing all-beams save and fired each beam in 1.629 s. Runs overlapped. Development time was not fully measured. Verification covered the affected suites.
+
+## 2026-12-12 — Shared room connections in the Sector Map
+
+The Sector Map now draws the Room Map's connected screen projection at half scale. Previously it placed screens at their raw bank coordinates, so a recorded doorway such as F:77 east to A:44 became two separate pieces. Both views now keep those rooms adjacent. Browsing a sector centers its surveyed anchor. The overview includes connected neighbouring sectors, and its markers follow the projected rooms. Four mutually open screens also lose the outline corners at their shared interior junction. Unknown terrain retains schematic connections recorded by traversal. [Same position in both views](verification/redux/pause-map-connections.png)
+
+The focused Advance suite passed in 39.406 s, including a new assertion that both faces of the F:77/A:44 passage meet in the overview, the low A:45/A:46 tunnel, panning, equipment, survey persistence and SRAM cold boots. All 24 add-on orders matched the linked builds in 1.521 s. The combined ROM loaded the existing all-beams save and fired each beam in 1.625 s. Capturing both pause views took 2.714 s. Earlier checks took 18.866 s and 26.105 s while correcting the fixtures' raw-coordinate assumptions and allowing the larger legacy overview to finish drawing before another page switch. Runs overlapped. Inspection and build time were not fully measured. Verification covered the affected suites.
+
+## 2026-12-12 — Pickup colors after frozen enemy deaths
+
+Health and missile drops use their own material when drawn, including drops created from enemies with the alternate base palette. The Advance hook at World 01:5AAD checks the slot's drop type at offset 13 and removes the inherited palette selector before adding enemy-only freeze or hit markers. World's drop handler at 02:56BF already clears the stun and ice counters when creating a drop. The enemy's base attributes persist in the reused slot.
+
+A live-cave fixture compared small health, large health and missile pickup pixels with fresh drops across both base palettes and cleared or residual freeze counters. It reproduced the old color leak in 2.985 s. The fixed build passed the focused Advance suite in 41.897 s, including the drop comparisons and frozen enemy palette checks. All 24 add-on orders matched the linked builds in 1.687 s. The combined playtest loaded the all-beams save and fired each beam in 1.918 s. Runs overlapped. Development time was not fully measured. Verification covered the affected suites.
+
+## 2026-12-12 — D-pad map panning
+
+Holding a direction moves the Room Map or Sector Map inside its viewport. Samus moves with the drawing, and the block selection brackets have been removed. Each view retains its own offset while paused. Passage destinations are listed for arrows in view. The room projection covers a larger neighbourhood so panning can reveal surveyed rooms beyond the initial window. Map drawing clips at the viewport edges.
+
+The focused Advance comparison passed in 38.697 s, including panning and reversing both views, stable menu chrome, equipment, survey persistence and SRAM cold boots. All 24 add-on orders matched the linked builds in 1.715 s. The combined ROM loaded the all-beams save and fired each beam in 1.793 s. The cave capture took 2.998 s. Runs overlapped. Development time was not fully measured. Early checks found an oversized stack queue, which moved to external work RAM. Subsequent diagnosis corrected the fixture's old sector selection assumptions and waited for the larger legacy map to finish drawing. Off-screen save-platform scans were removed during that investigation. The full campaign replay remains deferred.
+
+## 2026-12-12 — Advance palette and equipped helmet on the Sector Map
+
+The 8×8 Sector Map uses the original Advance survey palette again. The locator and legend draw Samus’s helmet directly from the equipped Power or Varia Suit portrait. A nine-pixel crop follows the crown, cheeks and chin. The same pixel reader draws the Suit Status portrait. [First cave with the Power Suit locator](verification/redux/sector-map.png)
+
+The focused Advance comparison passed in 39.354 s. It checked the palette, the helmet against both equipped portraits, the map locator against its legend, the cave opening, and SRAM cold boots. The Room Map capture matched the preceding geometry playtest pixel for pixel (2.919 s for both pause screens). All 24 add-on orders matched the linked builds in 1.690 s. The combined build loaded the existing all-beams save and fired each beam in 1.824 s. The runs overlapped. Development time was not fully measured. Verification covered the affected suites.
+
+## 2026-12-12 — Zero Mission sector map
+
+An mGBA capture of Brinstar from the US *Zero Mission* cartridge showed 8×8 rooms, blue explored interiors, white walls, a two-pixel green grid and a helmet locator. That playtest used these dimensions and sampled colors. Its openings still come from the World survey. At A:45–46 the opening spans the lower three interior pixels on each face. Unexplored cells show just the grid.
+
+The initial focused comparison passed in 39.628 s. The first capture showed the divider crossing the tank labels. After fixing the spacing, the final comparison against World passed in 40.173 s, including full-frame page switches, save markers, survey persistence and the cave seam. Capturing the final cave views took 2.990 s and the Room Map was pixel-identical to the preceding playtest. All 24 add-on orders matched the linked ROMs in 1.667 s. The combined playtest loaded the all-beams save and fired each beam in 1.783 s. These checks overlapped. Exploration and build time were not fully measured. The full campaign replay and release remain deferred.
+
+## 2026-12-12 — Pause-map corridor geometry
+
+At opening-passage input 1550, Samus is at (0647,04D4) in A:46. The Room Map showed the low cave tunnel, while the Sector Map centered every gap and drew Samus’s white outline across it. World screens A:45 and A:46 both reference layout `0A:7100`. Using their metatile definitions at `07:5080` and threshold `$63`, tile rows 18 through 29 are open on both sides. The sector view now opens the matching rows of the two room borders, including Samus’s. It uses the schematic doorway for older surveys missing terrain. Each overview block still represents one visited screen at its sector coordinates. [Room and sector views with a detail before and after the change](verification/redux/pause-map-geometry.png)
+
+The two captures used the same route, position and pause inputs. They took 2.643 s and 3.041 s, and the Room Map frames matched pixel for pixel. The focused Advance comparison against World passed in 39.264 s, including the new cave seam check, pause controls and SRAM cold boots. All 24 add-on orders reproduced the linked builds in 2.390 s including the variant build, and the combined playtest booted the existing all-beams save and fired each beam in 1.932 s. Some checks overlapped. Other development time was not fully measured. Verification covered the affected suites.
+
+## 2026-12-12 — Four-column gameplay minimap
+
+The Advance playtest HUD covers four columns and three rows in 32×24 pixels. The blinking locator occupies the second column of the middle row. Returning to the surface shows the recorded F:77 to A:44 cave passage across the seam into the fourth column. The twelve cells fit in the existing map sprite. Moving its rendered-cell cache to external work RAM let the wider grid fit the linker’s fast-memory budget. [Surface return in mGBA](verification/redux/advance-minimap-4x3.png)
+
+The applied playtest BPS matched the linked base ROM. The focused Advance comparison against World passed in 39.499 s, including explored and unexplored rooms, both sides of the surveyed door, marker placement and blink, pause-map controls, and SRAM cold boots. All 24 add-on orders matched the linked builds in 1.854 s including the variant build. The all-beams save loaded and fired each beam in 1.546 s. The screenshot capture took 3.989 s. A first link attempt took 10.160 s before identifying the four-byte internal RAM overflow. Other development time was not fully measured. Verification covered the affected suites.
+
+## 2026-12-12 — Straighter Ice Beam trail
+
+The pale edge sits close to the bolt. Two dim frost grains move straight back along its firing line. The projectile fixture checks the rear pixels in all eight directions. It passed in 17.709 s on the applied playtest patches and 17.616 s with all four add-ons. The cave impact fixture passed in 9.432 s, and all 26 frames from enemy contact onward matched the previous playtest pixel for pixel. All 121 GIF frame pairs matched the emulator crops and timings. The combined ROM fired all five beams from the playtest save in 1.765 s. The checks overlapped. Development time was not fully measured. Verification covered the affected fixtures. [Flight comparison](verification/redux/projectile-previews/ice.gif)
+
+## 2026-12-12 — Ice crystal on enemy contact
+
+The optional Ice Beam leaves two wisps of frost in flight. On an enemy hit, a six-point crystal opens at the bolt’s contact point, holds briefly and splinters. World takes the carry-set branch at `01:52E3` after checking the enemy hitbox. The visual records that contact at `01:52E5`, before World deletes the shot. [Enemy impact](verification/redux/projectile-previews/ice-hit.gif) · [Flight trail](verification/redux/projectile-previews/ice.gif)
+
+A diagonal shot froze a live first-cave enemy. The impact stayed fixed in the room as Samus ran, lasted 18 updates, and reached 97 visible pixels. The enemy slot matched the standard build throughout. Power hit the same enemy and Ice hit the ship hull without producing a crystal. The focused impact replay took 11.315 s, the firing capture took 16.515 s, and all 121 GIF frame pairs matched their source pixels and timings. The patched Advance comparison against World took 40.435 s, the patch suite passed all 24 stacking orders in 70.666 s, and the combined ROM fired all five beams from the existing save in 3.172 s. Checks overlapped. Development time was not fully measured. Verification covered the affected suites. The full campaign replay and release remain deferred.
+
+## 2026-12-12 — Fusion-inspired Ice Beam crystals
+
+The optional Ice Beam now leaves a frost seed every four updates. Each seed opens into a six-point crystal and sheds four turning flakes as the next crystal forms. Drawing the branches on the screen grid kept the forked tips distinct during diagonal fire. The Ice GIF samples five of every six GBA frames so every stage appears at gameplay speed. [Ice Beam comparison](verification/redux/projectile-previews/ice.gif) · [Fusion projectile routines](https://github.com/metroidret/mf/blob/main/src/projectile.c)
+
+The extended direction check caught a fixture reading the cleared Ice slot on the last displayed frame of a downward shot. Using the weapon fired by the fixture preserves the source-sprite assertion through expiry. The initial patch and capture runs took 37.238 s and 15.744 s. Other development time was not fully measured.
+
+The final capture from the applied BPS and IPS passed in 19.352 s across all eight directions. All 99 GIF frame pairs matched the emulator crops and timings. The Advance replay against World passed in 41.011 s, the add-on checks passed in 53.768 s across all 24 stacking orders, and the combined playtest cold-booted the existing all-beams save and fired each beam in 1.646 s. Some checks overlapped. Verification covered the affected suites. The full campaign replay and release are deferred.
+
+## 2026-12-12 — Downward aim armor and Ice Beam frost
+
+Lowering the diagonal cannon exposed gaps at the collar and lower cuff seam. The pose generator now fills those pixels with armor shading under the rotated forearm. Comparing the packed tiles found 2–10 restored pixels in each of 48 downward frames across both suits, facings and weapons. The four straight-down jump silhouettes matched World. Before-and-after standing captures in mGBA took 2.863 s and 2.904 s. [Downward aim comparison](verification/redux/downward-aim-fix.png)
+
+The optional Ice Beam wake now starts with a fork of frost. Faceted shards peel away on alternating sides and fade to a blue-white glint. The paired firing capture from the applied BPS and IPS passed in 15.988 s. All 90 GIF frame pairs matched the emulator crops and timings. The Advance and patch checks passed in 85.990 s, including the new shoulder regression and all 24 patch orders. The combined playtest cold-booted the all-beams save and fired each beam in 2.366 s. Other development time was not fully measured. Verification was limited to the affected suites. [Ice Beam in flight](verification/redux/projectile-previews/ice.gif)
+
+## 2026-12-12 — Missile launch clearance and narrower Spazer trails
+
+The previous missile could draw its full plume after advancing only one pixel. Its flame now grows with the rocket’s acceleration, with smoke appearing after 22 pixels and the second curl after 32. Each Spazer bolt now leaves a short copper afterimage ending in a broken one-pixel line. [Updated firing comparisons](verification/redux/projectile-effects.md#gif-comparisons)
+
+The paired mGBA capture from the applied BPS and IPS passed in 22.094 s. It checked the missile exhaust against the muzzle during a crouched diagonal shot and a forward run, and the Spazer tip against each bolt’s centerline. All 90 GIF frame pairs matched the capture. The patched Advance replay against World passed in 58.972 s, and the patch suite passed in 75.213 s, including all 24 stacking orders. These runs overlapped. A preliminary capture took 13.472 s. Other development time was not fully measured. The all-beams battery save cold-booted and fired all five beams on the combined build in 3.755 s. The full campaign replay was skipped for this visual retune.
+
+## 2026-12-12 — Distinct projectile effects in flight
+
+Replaced the one-to-three-pixel wakes with six animated silhouettes. Power flickers along its firing line, Ice sheds crystals, Wave follows six steps of its oscillation, Spazer leaves paired pressure arcs, Plasma wraps a filament around its lance, and missiles leave flame and curling smoke. The six gameplay-speed GIFs and the still comparison use paired mGBA captures. [Projectile gallery and fingerprints](verification/redux/projectile-effects.md)
+
+The final capture from the applied BPS and IPS passed in 20.807 s. The peak numbers of visible effect pixels in a firing frame were 14 for Power, 32 for Ice and Wave, 54 for Spazer, 50 for Plasma and 42 for missiles. The patched Advance replay against World passed in 60.489 s, including edge expiry and SRAM cold boots. The patch suite passed in 77.340 s across all 24 stacking orders. These checks overlapped. Development captures took 12.015 s and 19.714 s, and an intermediate Advance replay took 57.981 s. Other development time was not fully measured. Verification covered the affected gameplay and patches. The full campaign replay was skipped for this playtest.
+
+## 2026-12-12 — Animated projectile references
+
+Captured all five beams and missiles with Projectile Effects off and on in mGBA. The six labeled GIFs slow down the same input sequence in both panes so the tiny trails are easy to see. The paired capture replay passed in 13.428 s. All 180 pairs of decoded GIF frames matched the cropped framebuffer pixels, with the expected playback timing. [GIFs and capture commands](verification/redux/projectile-effects.md#gif-comparisons)
+
+## 2026-12-12 — Optional projectile effects and a smoother jump apex
+
+Projectile Effects adds small colored wakes to all five beams and missiles. The effect follows the rendered shot through diagonal aim and camera movement. In the paired replay, projectile and bomb state, ammo, original sprite entries and all pixels outside the wakes matched. All four cardinal and four diagonal directions, pause and expiry passed. [Projectile preview and replay](verification/redux/projectile-effects.md)
+
+Heavy Physics now tapers into the apex. The first curve increased normal upward speed from two to three pixels per update at phase `$40`, as reported, then briefly slowed after the apex at the Space Jump approach. The revised 69-pixel standing jump lands on update 78 versus 91 in World. The test compares the 13-pixel descent to the Space Jump gate and checks both ends of the window, Hi-Jump, Spring Ball, bomb jumps and the combined ledge approach. [Retune measurements](verification/redux/heavy-physics.md)
+
+The final `make -C gba -j4 check-wide check-redux check-patches build/metroid2.gba` passed in 121.798 s. It checked the renderer and cold boots, all four Heavy Physics combinations from the earlier playtest, the projectile option with the other three add-ons active, and all 24 stacking orders. The faithful cartridge rebuilt with its existing checksum. The final applied Projectile Effects IPS passed a 61.475 s Advance replay against World and reproduced all twelve preview captures in a 21.285 s focused replay. These checks overlapped part of the final suite. Measured development checks took 16.992 s for the projectile effects and 13.916 s for the retune. The final focused Heavy Physics and Ledge Hang replay took 10.502 s. Other implementation and visual review time was not fully measured. Full campaign coverage for Heavy Physics remains pending.
+
+## 2026-12-12 — Optional Heavy Physics playtest
+
+The Heavy Physics IPS shortens the flat part of the jump arc and raises the fall cap from three to four pixels per update. A held standing jump still reaches 69 pixels and lands on update 68 instead of 91. Hi-Jump and Spring Ball keep their measured height. The bomb jump matches World in height and timing. Space Jump retains its renewal window, and the combined build can catch, climb and walk off the east gunship hull. [Movement measurements and patch instructions](verification/redux/heavy-physics.md)
+
+The four-build focused run passed in 44.435 s. The first broader run took 85.707 s and caught Floating IPS writing over the adjacent physics setting when it generated the low-health patch. Aligning the three option bytes separately fixed the overlap. The final `make -C gba -j4 check-wide check-redux check-patches build/metroid2.gba` passed in 88.032 s with the local RGBDS toolchain and Make's pipe jobserver. It verified all patch orders, 639,496 terrain samples and SRAM cold boots. The faithful ROM rebuilt byte for byte. Heavy Physics is a local playtest and has no end-to-end campaign result yet. Measured development traces took 9.072 s, with a further 0.259 s launch attempt before the ledge ROM finished building. Other investigation and implementation time was not fully measured.
+
+## 2026-12-12 — Restore the starting beam cannon and credit beta testers
+
+Advance fixes [issue #2](https://github.com/volfenstein1/Metroid2Advance/issues/2): returning from missiles restores the starting cannon, consistently across Select, R, pause equipment, diagonal aim and ledges. Both suits and all five beams are covered by a new regression. The faithful and centered Redux behavior is preserved. The README credits TsukiZero and gothic251 as beta testers for their GitHub reports and feedback. [Source evidence and checks](verification/redux/cannon.md)
+
+The final relevant suite (`PATH=/tmp/rgbds-1.0.4:$PATH make -C gba -j4 check-wide check-redux check-patches`) passed in 77.728 s, including all four cannon configurations, standing and ledge pixels, diagonal aiming, 639,496 terrain samples, SRAM cold boots and both patch-stacking orders. The faithful cartridge rebuilt with unchanged SHA-256 `2b2fcb98170417718333361655e3edc2dfcdd6da401319602d21840c5b5f4f82`. Advance SHA-256: `e85e82b48c75dbd2b396bf8ae4c8f8c4ba844debbc31a9ea61454ad7fb45622e`.
+
+Initial focused cannon checks took 18.392 s across two runs. Two broader development runs took 65.737 s together: the first exposed the old ledge expectation, and the second exposed an incorrect fallback palette in the initial fix. Keeping the cannon material palette and changing the expected World muzzle source resolved these failures; both checks remain active. Initial implementation elapsed time was measured at 141.158 s through the focused runs (including their 18.392 s); later diagnosis and documentation were not fully timed. RGBDS was found locally after the first build failed because it was absent from PATH. The full campaign replay was stopped at the user's request and supplies no completed verification for this change; its elapsed time was not captured. Relevant checks are complete, and a new release is deferred.
+
+## 2026-12-12 — Faster attached Spider Ball
+
+Advance Spider Ball averages 1.75 pixels per gameplay update while attached: 75% faster than World's crawl and 12.5% slower than normal Morph Ball. Extra movement repeats the original one-pixel handler, resampling contact at corners and accumulating both camera displacements. Initial two-pixel steps skipped a western ledge; the final implementation follows the independent World path around that ledge and beneath the gunship. Idle, detachment, jumping, falling and normal Morph Ball retain their original behavior. [Movement evidence and attempt log](verification/redux/spider.md)
+
+The focused check passed on all four Advance configurations. The complete Advance replay passed with 639,496 terrain samples, frozen-enemy colors, maps, all beams and SRAM cold boots. Centered Redux, optional patches, both patch-stacking orders, ledges and low-energy audio passed. The faithful cartridge rebuilt byte for byte. The corrected full suite passed through the Queen, hatchling, ship return and complete 2:48 ending, comparing independent World and native cores with unmodified `verification/replay.c`.
+
+Measured focused development checks totalled 32.177 s and surface traces 6.126 s; other implementation and toolchain work was not fully timed. RGBDS 1.0.4 was built locally because it was missing. The first combined broad run used the stock mGBA reference by mistake; it was stopped after Advance checks completed, and only the campaign was restarted with `CORRECT_SCX=1`. The interrupted run's duration was not captured. Future campaign checks should use the command in the ending verification README. The successful full suite took 1825.280 s (30m25.280s). Final cartridge fingerprints and the exact command are recorded in the movement notes.
+
+## 2026-12-11 — Five-beam screenshot gallery
+
+Added Power, Ice, Wave, Spazer and Plasma screenshots to the README, with the same crouched diagonal firing position for each. A reproducible mGBA capture fixture equips each weapon and fires through ordinary controls. The full-screen captures are enlarged 2× without smoothing or pixel edits. [Capture procedure and provenance](verification/redux/beams.md)
+
+All five captures completed, projectile-type assertions passed, and the gallery images and links were reviewed. No gameplay changes were needed; gameplay checks were not repeated. This screenshot work was not fully timed.
+
+## 2026-12-11 — README freeze comparison
+
+Added normal and frozen cave-enemy screenshots to the README, captured from mGBA's framebuffer using the live-enemy regression fixture and enlarged 2× with nearest-neighbor sampling. The caption identifies the development build and fixture. Visual inspection exposed a purple cast in the inherited ice material, so Advance now uses an explicit pale-blue, medium-blue and dark-blue ramp in every gameplay region. Screenshot pixels were not recolored.
+
+The complete Advance check passed again with `make -C gba -j4 check-wide -o tools/redux_colors.py`, including the freeze fixture and all 639,496 terrain samples. The unchanged palette generator was excluded after its timestamp changed during investigation; regenerating its existing assets requires `rgbgfx`, which is absent from this environment. Screenshot links, dimensions and whitespace checks passed. This follow-up was not fully timed. Updated cartridge SHA-256: `fb984ecb2c50b8ec70cc7be8992f0ce785dd260c0d8e39326c6b96259d00728a`.
+
+## 2026-12-11 — Frozen enemies consistently use ice blue
+
+Advance now selects the ice-blue material from the explicit frozen marker even when World's base palette cancels the stun palette bit. A live cave-enemy fixture forks the replay, freezes the enemy with each base palette, checks the visible OAM palette and blue color ramp, then restores the original state. Gameplay and the faithful renderer are unchanged.
+
+`make -C gba -j4 check-wide` passed in 51.598 s, including the frozen-enemy fixture, 639,496 terrain samples, ledges and SRAM cold boots. Development was not fully timed. An initial build exceeded IWRAM by 44 bytes; routing the marker through the existing palette helper avoided extra code. An initial fixture ran during a door fade; the final fixture waits for the normal object palette. The failed checks took 28.871 s together. The faithful campaign and optional patch matrix were not rerun for this widescreen palette-only change. Cartridge SHA-256: `3303a1c79509de26f61cb5dd49ea81325b0d46ecd05543b92fb0de81adf904d2`.
+
 ## 2026-12-10 — Advance v1.1.3 adds saved seconds, pause music and reversible diagonal aim
 
 The Advance maps show hours, minutes and seconds. Each save slot retains both parts of the sub-minute gameplay counter in the final two bytes of its version 5 survey record. Older records resume at zero seconds within the saved minute. The clock stops while paused and the music continues across both pause pages. With L held, Down and Up select the firing angle.

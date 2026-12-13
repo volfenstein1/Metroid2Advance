@@ -50,6 +50,8 @@ static int direction_index(unsigned mask) {
 }
 static const int8_t dx[]={1,-1,0,0}, dy[]={0,0,-1,1};
 static unsigned overview;
+static int pan_x[2], pan_y[2];
+static unsigned drawing_map;
 static unsigned mini_room;
 static unsigned suit_open WORK, beam_cursor WORK, owned_beams WORK;
 static const char *const beam_names[] = {"POWER", "ICE", "WAVE", "SPAZER", "PLASMA"};
@@ -58,7 +60,7 @@ static void remember_beam(unsigned beam) {
     if (beam < 5) owned_beams |= 1u << beam;
 }
 static unsigned recover_history, r_owned;
-static unsigned map_open WORK, sector WORK, cursor WORK, last_keys WORK, repeat WORK;
+static unsigned map_open WORK, sector WORK, map_anchor WORK, last_keys WORK;
 static unsigned player_sector(void) { return (unsigned)rd(0xd058)-9; }
 static unsigned player_cell(void) {
     return (((rd(0xffc1)+(rd(0xffc0)>245)) & 15)<<4) |
@@ -221,31 +223,46 @@ void wide_missile_key(unsigned keys) {
         if (active!=8) return;
         wr(0xd04d,rd(0xd055));
     } else return;
-    const uint8_t *tiles=cartridge+6*0x4000+(hold ? 32 : 0);
+    const uint8_t *tiles=cartridge+6*0x4000+(hold ? 32 : 0x3a0);
     for (unsigned i=0;i<32;i++) wr(0x8080+i,tiles[i]);
 }
 
 /* The survey uses its own character block, screen block and palette bank.
    The original pause state continues to handle the music and Start edges. */
 static uint32_t canvas[600][8] WORK;
-enum { DARK=1, GRID, RULE, FILL, LIT, CYAN, WHITE, GOLD, COPPER, SAGE, PANEL, SOFT, ARMOR_SHADOW, CANNON_SHADOW, HELMET_RED };
-/* Use the exact graded gameplay RGB555 swatches. Copper fills visited blocks and visor green marks the scan cursor. */
-static void map_colors(const uint16_t *surface, const uint16_t *cave) {
+enum { DARK=1, ARMOR_GOLD, RULE, FILL, ARMOR_RED, GREEN, WHITE, GOLD, RED,
+       CANNON_GREEN, VISOR, SOFT, ARMOR_SHADOW, CANNON_SHADOW, HELMET_RED };
+enum { header_rule=19, footer_rule=146, view_left=1, view_right=131,
+       view_top=header_rule+1, view_bottom=footer_rule };
+static void map_colors(const uint16_t *surface) {
     volatile uint16_t *pal=(volatile uint16_t *)0x050001e0;
-    pal[DARK]=surface[0];       pal[GRID]=cave[3];
-    pal[RULE]=surface[survey_rule];       pal[FILL]=surface[survey_fill];
-    pal[LIT]=surface[survey_wall];        pal[CYAN]=surface[survey_door];
-    pal[WHITE]=surface[survey_player];     pal[GOLD]=surface[53];
-    pal[COPPER]=surface[54];    pal[SAGE]=surface[58];
-    pal[PANEL]=surface[survey_panel];     pal[SOFT]=cave[5];
+    /* CGA RGBI levels 00, 55, AA, FF rounded to GBA RGB555. */
+    pal[DARK]=0; pal[RULE]=21<<10; pal[FILL]=(31<<10)|(10<<5)|10;
+    pal[GREEN]=(10<<10)|(31<<5)|10; pal[WHITE]=0x7fff;
+    pal[GOLD]=(10<<10)|(31<<5)|31; pal[RED]=(10<<10)|(10<<5)|31;
+    pal[SOFT]=(21<<10)|(21<<5)|21;
+    pal[ARMOR_GOLD]=surface[53]; pal[ARMOR_RED]=surface[54];
+    pal[CANNON_GREEN]=surface[58]; pal[VISOR]=surface[survey_door];
     pal[ARMOR_SHADOW]=surface[55]; pal[CANNON_SHADOW]=surface[59]; pal[HELMET_RED]=surface[62];
 }
-static void dot(unsigned x,unsigned y,unsigned ink) {
+static void dot(int x,int y,unsigned ink) {
+    if (drawing_map) {
+        x+=pan_x[overview]; y+=pan_y[overview];
+        if (x<view_left || x>=view_right || y<view_top || y>=view_bottom) return;
+    }
     uint32_t *r=&canvas[(y>>3)*30+(x>>3)][y&7];
     unsigned shift=4*(x&7);
     *r=(*r & ~(15u<<shift)) | (ink<<shift);
 }
 static void box(int x,int y,int w,int h,unsigned ink) {
+    if (drawing_map) {
+        x+=pan_x[overview]; y+=pan_y[overview];
+        if (x<view_left) {w-=view_left-x;x=view_left;}
+        if (y<view_top) {h-=view_top-y;y=view_top;}
+        if (x+w>view_right) w=view_right-x;
+        if (y+h>view_bottom) h=view_bottom-y;
+        if (w<=0 || h<=0) return;
+    }
     /* Each tile row is one word. Fill its contiguous pixels together. */
     unsigned fill=ink*0x11111111u;
     while (w>0) {
@@ -297,13 +314,18 @@ static void decimal_pair(char *out, unsigned value) {
     out[1]='0'+value-10*tens;
 }
 static void symbol(int x,int y,unsigned kind) {
-    if(kind==0) {box(x+1,y,3,1,GOLD);box(x,y+1,1,3,GOLD);box(x+4,y+1,1,3,GOLD);box(x+1,y+4,3,1,GOLD);}
-    if(kind==1) {box(x+1,y+1,3,3,SAGE);dot(x+2,y,WHITE);}
-    if(kind==2) for(int i=0;i<5;i++){dot(x+i,y+i,COPPER);dot(x+4-i,y+i,COPPER);}
+    if (kind<=1) {
+        unsigned ink=kind ? GREEN : GOLD;
+        box(x+1,y,3,1,ink); box(x+1,y+4,3,1,ink);
+        box(x,y+1,1,3,ink); box(x+4,y+1,1,3,ink);
+        if (kind) box(x+1,y+1,3,3,ink);
+        return;
+    }
+    if(kind==2) for(int i=0;i<5;i++){dot(x+i,y+i,RED);dot(x+4-i,y+i,RED);}
     if(kind==3) { /* Five-pixel S for a save platform. */
         box(x,y,5,5,DARK);
-        box(x+1,y,4,1,CYAN); dot(x,y+1,CYAN);
-        box(x+1,y+2,3,1,CYAN); dot(x+4,y+3,CYAN); box(x,y+4,4,1,CYAN);
+        box(x+1,y,4,1,GREEN); dot(x,y+1,GREEN);
+        box(x+1,y+2,3,1,GREEN); dot(x+4,y+3,GREEN); box(x,y+4,4,1,GREEN);
     }
 }
 static int completed(const struct Point *p,unsigned beam) {
@@ -328,8 +350,8 @@ static void draw_map_tank_counts(void) {
         decimal_pair(count+3,max);
         if(n<10) count[0]=' ';
         if(max<10){count[3]=count[4];count[4]=0;}
-        int y=23+10*i;
-        label(132,y,names[i],SOFT);
+        int y=25+10*i;
+        label(135,y,names[i],SOFT);
         label(210,y,count,WHITE);
     }
 }
@@ -389,8 +411,8 @@ void wide_save_pillar_position(unsigned address) {
     if (target>=0) { wr(address,target); wr(address+1,target>>8); }
 }
 
-enum { map_x=10, map_y=25, map_size=112, local_size=16, local_side=map_size/local_size,
-       local_inset=(map_size-local_side*local_size)/2,
+enum { sector_x=3, sector_y=16, sector_size=8, map_x=10, map_y=25, map_size=112, local_size=16, local_side=32,
+       local_inset=48-(local_side/2)*local_size,
        local_count=local_side*local_side };
 static uint16_t nearby[local_count] WORK;
 static int adjacent_screen(unsigned id,unsigned d) {
@@ -416,20 +438,21 @@ static int next_screen(unsigned id,unsigned d) {
     int n=adjacent_screen(id,d);
     return n>=0 ? n : passage_screen(id,d);
 }
-static inline __attribute__((always_inline)) void project_rooms(uint16_t *rooms,unsigned side,unsigned area,unsigned cell) {
-    unsigned count=side*side, center=count/2;
+static inline __attribute__((always_inline)) void project_rooms(uint16_t *rooms,unsigned width,unsigned height,
+                                                                unsigned area,unsigned cell) {
+    unsigned count=width*height, center=(height/2)*width+(width==local_side ? width/2 : (width-1)/2);
     for (unsigned i=0;i<count;i++) rooms[i]=0xffff;
     if (!visited(area,cell)) return;
-    uint8_t work[local_count];
+    static uint16_t work[local_count] WORK;
     work[0]=center;
     rooms[center]=(area<<8)|cell;
     unsigned tail=1;
     for (unsigned head=0;head<tail;head++) {
         unsigned at=work[head], id=rooms[at];
         for (unsigned d=0;d<4;d++) {
-            int nx=(int)(at%side)+dx[d], ny=(int)(at/side)+dy[d];
-            if ((unsigned)nx>=side || (unsigned)ny>=side) continue;
-            unsigned to=side*ny+nx;
+            int nx=(int)(at%width)+dx[d], ny=(int)(at/width)+dy[d];
+            if ((unsigned)nx>=width || (unsigned)ny>=height) continue;
+            unsigned to=width*ny+nx;
             if (rooms[to]!=0xffff) continue;
             int n=next_screen(id,d);
             if (n<0 || !visited(n>>8,n&255)) continue;
@@ -439,15 +462,15 @@ static inline __attribute__((always_inline)) void project_rooms(uint16_t *rooms,
     }
 }
 
-enum mini_update wide_minimap_cells(uint16_t cells[9]) {
+enum mini_update wide_minimap_cells(uint16_t cells[mini_count]) {
     unsigned area=player_sector(), cell=player_cell();
     if (area>=7 || !visited(area,cell)) return mini_hidden;
     unsigned id=(area<<8)|cell;
     if (id==mini_room) return mini_cached;
-    uint16_t rooms[9];
-    project_rooms(rooms,3,area,cell);
-    for (unsigned row=0;row<3;row++) for (unsigned col=0;col<3;col++) {
-        unsigned i=3*row+col;
+    uint16_t rooms[mini_count];
+    project_rooms(rooms,mini_columns,mini_rows,area,cell);
+    for (unsigned row=0;row<mini_rows;row++) for (unsigned col=0;col<mini_columns;col++) {
+        unsigned i=mini_columns*row+col;
         unsigned edges=0;
         if (rooms[i]!=0xffff) {
             edges=mini_visited;
@@ -457,7 +480,7 @@ enum mini_update wide_minimap_cells(uint16_t cells[9]) {
                 if (door) n=passage_screen(rooms[i],d);
                 if (n<0 || !visited(n>>8,n&255)) continue;
                 unsigned x=col+dx[d], y=row+dy[d];
-                if (x<3 && y<3 && rooms[3*y+x]!=n) continue;
+                if (x<mini_columns && y<mini_rows && rooms[mini_columns*y+x]!=n) continue;
                 edges|=1u<<(d+4*door);
             }
         }
@@ -468,48 +491,122 @@ enum mini_update wide_minimap_cells(uint16_t cells[9]) {
 }
 
 static int cell_origin(unsigned area,unsigned c, int *x, int *y) {
-    if (overview) {
-        if (area!=sector) return 0;
-        *x=map_x+7*(c&15); *y=map_y+7*(c>>4);
-        return 1;
-    }
     for (unsigned at=0;at<local_count;at++) if (nearby[at]==((area<<8)|c)) {
-        *x=map_x+local_inset+local_size*(at%local_side);
-        *y=map_y+local_inset+local_size*(at/local_side);
+        int col=(int)(at%local_side), row=(int)(at/local_side);
+        *x=overview ? sector_x+sector_size*(col-8) : map_x+local_inset+local_size*col;
+        *y=overview ? sector_y+sector_size*(row-8) : map_y+local_inset+local_size*row;
         return 1;
     }
     return 0;
 }
 
-/* A filled block is one visited screen. Interrupt the shared border only
-   when the World scroll flags or a recorded doorway join the two blocks. */
-static void draw_sector_blocks(void) {
-    for (unsigned c=0;c<256;c++) {
-        if (!visited(sector,c)) continue;
-        int col=c&15, row=c>>4, x=map_x+7*col, y=map_y+7*row;
-        box(x,y,7,7,FILL);
-        linebox(x,y,7,7,LIT);
-        for (unsigned d=0;d<4;d++) {
-            int nx=col+dx[d], ny=row+dy[d];
-            if ((unsigned)nx>=16 || (unsigned)ny>=16) continue;
-            unsigned adj=ny*16+nx;
-            if (!visited(sector,adj) || next_screen((sector<<8)|c,d)!=(int)((sector<<8)|adj)) continue;
-            if (dx[d]) box(x+(dx[d]>0 ? 6 : 0),y+2,1,3,FILL);
-            else box(x+2,y+(dy[d]>0 ? 6 : 0),3,1,FILL);
+/* One bit per 8-pixel collision tile along the edge, in screen order. */
+static int sector_edge(unsigned id,unsigned d,uint32_t *mask) {
+    struct Terrain room=terrain[id>>8][id&255];
+    const uint8_t *blocks=screen_blocks(id>>8,id&255);
+    if (!blocks || !room.set || room.set>10) return 0;
+    const uint8_t *tiles=cartridge+7*0x4000+world_set_address(room.set-1);
+    unsigned start=d==0 ? 15 : d==3 ? 240 : 0;
+    unsigned stride=dx[d] ? 16 : 1;
+    unsigned half=d==0 ? 1 : d==3 ? 2 : 0;
+    unsigned step=dx[d] ? 2 : 1;
+    uint32_t open=0;
+    for (unsigned i=0;i<16;i++) {
+        const uint8_t *pair=tiles+4*blocks[start+i*stride]+half;
+        if (pair[0]>=room.threshold) open|=1u<<(2*i);
+        if (pair[step]>=room.threshold) open|=2u<<(2*i);
+    }
+    *mask=open;
+    return 1;
+}
+
+/* Keep the outline corners and project the shared open tiles into the
+   six interior pixels. Fold the outer bins into their neighbours. */
+static void draw_sector_seam(unsigned cell,unsigned other,unsigned d,int x,int y) {
+    unsigned id=cell, dest=other;
+    unsigned opening=0x18; /* Center door for survey records without terrain. */
+    if (adjacent_screen(id,d)==(int)dest) {
+        uint32_t first,second;
+        if (sector_edge(cell,d,&first) && sector_edge(other,d^1,&second)) {
+            uint32_t open=first&second;
+            static const unsigned cuts[]={0,8,12,16,20,24,32};
+            opening=0;
+            for (unsigned i=0;i<6;i++)
+                if ((open>>cuts[i]) & ((1u<<(cuts[i+1]-cuts[i]))-1))
+                    opening|=2u<<i;
+            if (!opening && passage_screen(id,d)==(int)dest) opening=0x18;
+        }
+    } else if (passage_screen(id,d)!=(int)dest) return;
+    for (unsigned k=1;k<sector_size-1;k++) if (opening&(1u<<k)) {
+        if (d==0) box(x+sector_size-1,y+k,2,1,FILL);
+        else box(x+k,y+sector_size-1,1,2,FILL);
+    }
+}
+
+/* Read one pixel of the equipped suit's front-facing World metasprite. */
+static unsigned suit_ink(const uint32_t *pose,const uint8_t *banks,unsigned x,unsigned y) {
+    static const uint8_t inks[][4]={
+        {0,ARMOR_GOLD,ARMOR_RED,ARMOR_SHADOW}, {0,ARMOR_GOLD,CANNON_GREEN,CANNON_SHADOW}, {0,VISOR,HELMET_RED,ARMOR_SHADOW}
+    };
+    unsigned tile=16*(y/8)+x/8;
+    unsigned pixel=(pose[tile*8+y%8]>>(4*(x%8)))&15;
+    unsigned material=banks[tile]+pixel/4;
+    return inks[material==6 ? 1 : material==7 ? 2 : 0][pixel%4];
+}
+static void sector_helmet(int x,int y,const uint32_t *pose,const uint8_t *banks) {
+    /* Trace the cheek and chin edges to leave out the adjacent pauldrons.
+       The Power Suit's front pose starts one row lower than Varia's. */
+    static const uint8_t inset[]={2,1,0,0,1,1,0,1,3};
+    unsigned top=(rd(0xd045)&64) ? 0 : 1;
+    for (unsigned row=0;row<9;row++) {
+        for (unsigned col=inset[row];col<9-inset[row];col++) {
+            unsigned ink=suit_ink(pose,banks,8+col,top+row);
+            if (ink) dot(x+col,y+row,ink);
         }
     }
 }
+static int sector_corner_open(unsigned id,unsigned other,unsigned d,unsigned end) {
+    if (id==0xffff || other==0xffff || adjacent_screen(id,d)!=(int)other) return 0;
+    uint32_t first,second;
+    if (!sector_edge(id,d,&first) || !sector_edge(other,d^1,&second)) return 0;
+    return !!(first&second&(1u<<end));
+}
+static void draw_sector_blocks(void) {
+    for (unsigned at=0;at<local_count;at++) {
+        unsigned id=nearby[at];
+        if (id==0xffff) continue;
+        int x=sector_x+sector_size*((int)(at%local_side)-8);
+        int y=sector_y+sector_size*((int)(at/local_side)-8);
+        box(x,y,sector_size,sector_size,FILL);
+        linebox(x,y,sector_size,sector_size,RULE);
+    }
+    for (unsigned row=0;row<local_side;row++) for (unsigned col=0;col<local_side;col++) {
+        unsigned at=local_side*row+col, id=nearby[at];
+        if (id==0xffff) continue;
+        int x=sector_x+sector_size*((int)col-8), y=sector_y+sector_size*((int)row-8);
+        if (col+1<local_side && nearby[at+1]!=0xffff)
+            draw_sector_seam(id,nearby[at+1],0,x,y);
+        if (row+1<local_side && nearby[at+local_side]!=0xffff)
+            draw_sector_seam(id,nearby[at+local_side],3,x,y);
+        if (col+1>=local_side || row+1>=local_side) continue;
+        unsigned east=nearby[at+1], south=nearby[at+local_side], diagonal=nearby[at+local_side+1];
+        if (sector_corner_open(id,east,0,31) && sector_corner_open(id,south,3,31) &&
+            sector_corner_open(east,diagonal,3,0) && sector_corner_open(south,diagonal,0,0))
+            box(x+sector_size-1,y+sector_size-1,2,2,FILL);
+    }
+}
 static void draw_rooms(void) {
-    project_rooms(nearby,local_side,sector,cursor);
     for (unsigned at=0;at<local_count;at++) {
         unsigned id=nearby[at];
         if (id==0xffff) continue;
         int x=map_x+local_inset+local_size*(at%local_side);
         int y=map_y+local_inset+local_size*(at/local_side);
+        if (x+pan_x[0]+local_size<=view_left || x+pan_x[0]>=view_right ||
+            y+pan_y[0]+local_size<=view_top || y+pan_y[0]>=view_bottom) continue;
         struct Terrain room=terrain[id>>8][id&255];
         const uint8_t *blocks=screen_blocks(id>>8,id&255);
         if (!blocks || !room.set || room.set>10) {
-            linebox(x,y,local_size,local_size,LIT);
+            linebox(x,y,local_size,local_size,RULE);
             continue;
         }
         const uint8_t *tiles=cartridge+7*0x4000+world_set_address(room.set-1);
@@ -517,7 +614,7 @@ static void draw_rooms(void) {
             const uint8_t *quad=tiles+4*blocks[16*row+col];
             unsigned solid=0;
             for (unsigned i=0;i<4;i++) solid+=quad[i]<room.threshold;
-            dot(x+col,y+row,solid==4 ? GRID : solid ? SOFT : FILL);
+            dot(x+col,y+row,solid==4 ? DARK : solid ? SOFT : FILL);
         }
     }
 }
@@ -528,10 +625,9 @@ static unsigned marker_offset_in_room(unsigned coord) {
 
 /* Each World tileset has a distinct metatile for the top of a pillar.
    Its contact tiles carry bit 7 in the corresponding collision table. */
-static int draw_save_platforms(void) {
-    int selected=0;
-    for (unsigned at=0;at<(overview ? 256 : local_count);at++) {
-        unsigned id=overview ? (sector<<8)|at : nearby[at];
+static void draw_save_platforms(void) {
+    for (unsigned at=0;at<local_count;at++) {
+        unsigned id=nearby[at];
         if (id==0xffff || !visited(id>>8,id&255)) continue;
         unsigned set=terrain[id>>8][id&255].set;
         unsigned cap=set<sizeof cap_by_set ? cap_by_set[set] : 0;
@@ -539,22 +635,23 @@ static int draw_save_platforms(void) {
         const uint8_t *blocks=screen_blocks(id>>8,id&255);
         if (!blocks) continue;
         int x,y;
-        if (!cell_origin(id>>8,id&255,&x,&y)) continue;
+        x=overview ? sector_x+sector_size*((int)(at%local_side)-8) : map_x+local_inset+local_size*(at%local_side);
+        y=overview ? sector_y+sector_size*((int)(at/local_side)-8) : map_y+local_inset+local_size*(at/local_side);
+        int size=overview ? sector_size : local_size;
+        if (x+pan_x[overview]+size<=view_left || x+pan_x[overview]>=view_right ||
+            y+pan_y[overview]+size<=view_top || y+pan_y[overview]>=view_bottom) continue;
         for (unsigned pos=0;pos<256;pos++) {
             if (blocks[pos]!=cap) continue;
-            if (id==((sector<<8)|cursor)) selected=1;
             if (overview) { symbol(x+1,y+1,3); break; }
             symbol(x+marker_offset_in_room((pos&15)*16+8),
                    y+marker_offset_in_room((pos>>4)*16+8),3);
         }
     }
-    return selected;
 }
 
 /* A recorded crossing describes both ends. Draw the marker on the edge
-   Samus crossed, and collect the destinations for the selected screen. */
-static unsigned draw_passage_ends(unsigned size) {
-    unsigned destinations=0;
+   Samus crossed, on both map styles. */
+static void draw_passage_ends(unsigned size) {
     for (unsigned i=0;i<passage_count;i++) {
         unsigned source=passages[i].source, ends[]={source&2047,passages[i].dest};
         unsigned dir=source>>11;
@@ -564,15 +661,13 @@ static unsigned draw_passage_ends(unsigned size) {
             unsigned id=ends[end], d=dir^end;
             int x,y;
             if (!cell_origin(id>>8,id&255,&x,&y)) continue;
-            if (id==((sector<<8)|cursor)) destinations|=1u<<(ends[end^1]>>8);
             x+=dx[d]<0 ? 0 : dx[d]>0 ? size-1 : size/2;
             y+=dy[d]<0 ? 0 : dy[d]>0 ? size-1 : size/2;
-            dot(x,y,CYAN);
-            dot(x-dx[d]+dy[d],y-dy[d]+dx[d],CYAN);
-            dot(x-dx[d]-dy[d],y-dy[d]-dx[d],CYAN);
+            dot(x,y,GREEN);
+            dot(x-dx[d]+dy[d],y-dy[d]+dx[d],GREEN);
+            dot(x-dx[d]-dy[d],y-dy[d]-dx[d],GREEN);
         }
     }
-    return destinations;
 }
 
 static unsigned play_clock_seconds(void) {
@@ -583,32 +678,28 @@ static unsigned play_clock_seconds(void) {
     return (sevenths*9363u)>>16;
 }
 
-static void draw_map(void) {
+static void draw_map(const uint32_t *pose,const uint8_t *banks) {
     for(unsigned i=0;i<600;i++) for(unsigned j=0;j<8;j++) canvas[i][j]=0x11111111;
-    box(0,0,240,19,PANEL);box(0,18,240,1,RULE);box(5,5,3,8,CYAN);
-    label(13,7,overview?"SECTOR MAP":"ROOM MAP",WHITE);
+    box(0,header_rule,240,1,RULE);
+    label(5,7,overview?"SECTOR MAP":"ROOM MAP",WHITE);
     label(85,7,"SECTOR",SOFT);number(128,7,sector+1,GOLD);
-    box(127,23,1,114,RULE);
-    int inset=overview ? 0 : local_inset;
-    int span=map_size-2*inset;
-    unsigned size=overview ? 7 : local_size;
+    project_rooms(nearby,local_side,local_side,sector,map_anchor);
+    drawing_map=1;
+    unsigned size=overview ? sector_size : local_size;
     int marker_offset=(size-5)/2;
-    for(int k=0;k<=span;k+=size) {
-        box(map_x+inset+k,map_y+inset,1,span+1,GRID);
-        box(map_x+inset,map_y+inset+k,span+1,1,GRID);
-    }
-    if (overview) draw_sector_blocks();
-    else draw_rooms();
-    unsigned destinations=draw_passage_ends(size);
-    const char *detail=0, *second=0;
-    unsigned detail_ink=SOFT, detail_type=0, second_type=0, beam=0;
+    if (overview) {
+        draw_sector_blocks();
+        int x,y;
+        if (cell_origin(player_sector(),player_cell(),&x,&y)) sector_helmet(x-1,y-1,pose,banks);
+    } else draw_rooms();
+    draw_passage_ends(size);
+    unsigned beam=0;
     unsigned last_cell=0xffff, last_kind=0;
     for(unsigned i=0;i<sizeof points/sizeof *points;i++){
         const struct Point *p=points+i;
         unsigned b=beam;
         if(p->flag<64) beam++;
         unsigned done=completed(p,b),c=p->cell;
-        if(overview && p->sector!=sector) continue;
         if(!visited(p->sector,c) || (!done && p->kind==HUNT)) continue;
         unsigned kind=p->kind==HUNT ? 2 : done;
         int px,py;
@@ -617,81 +708,47 @@ static void draw_map(void) {
         py+=overview ? marker_offset : marker_offset_in_room(p->y);
         if(overview && ((p->sector<<8)|c)==last_cell && kind!=last_kind) {
             symbol(px,py,0);
-            dot(px+2,py+2,SAGE);
+            dot(px+2,py+2,GREEN);
         } else symbol(px,py,kind);
         last_cell=(p->sector<<8)|c; last_kind=kind;
-        if(p->sector==sector && c==cursor){
-            if(detail){second=p->name;second_type=kind;}
-            else {detail=p->name;detail_type=kind;detail_ink=kind==2?COPPER:done?SAGE:GOLD;}
-        }
     }
     if(survey.queen_sector && survey.queen_sector<=7 && visited(survey.queen_sector-1,survey.queen_cell)) {
         unsigned c=survey.queen_cell;
         int x,y;
         if (cell_origin(survey.queen_sector-1,c,&x,&y)) {
             x+=marker_offset; y+=marker_offset;
-            if (x>=map_x && x+5<=map_x+map_size && y>=map_y && y+5<=map_y+map_size) symbol(x,y,2);
+            symbol(x,y,2);
         }
-        if(survey.queen_sector==sector+1 && c==cursor){detail="QUEEN";detail_type=2;detail_ink=COPPER;}
     }
-    if (draw_save_platforms()) {
-        second=detail;
-        second_type=detail_type;
-        detail="SAVE PLATFORM";
-        detail_type=3;
-        detail_ink=CYAN;
-    }
+    draw_save_platforms();
     int x,y;
     if(cell_origin(player_sector(),player_cell(),&x,&y)) {
-        if (overview) linebox(x,y,7,7,WHITE);
-        else {
+        if (!overview) {
             unsigned sx=((rd(0xffc2)+8)&255)/16, sy=((rd(0xffc0)+10)&255)/16;
-            int mx=x+(sx<1 ? 0 : sx>=local_size-1 ? local_size-3 : sx-1);
-            int my=y+(sy<1 ? 0 : sy>=local_size-1 ? local_size-3 : sy-1);
-            linebox(mx,my,3,3,WHITE);
-            dot(mx+1,my+1,COPPER);
+            int mx=x+(sx<4 ? 0 : sx>11 ? 7 : sx-4);
+            int my=y+(sy<4 ? 0 : sy>11 ? 7 : sy-4);
+            sector_helmet(mx,my,pose,banks);
         }
-        if(!detail && sector==player_sector() && player_cell()==cursor) detail="SAMUS";
     }
-    if (!cell_origin(sector,cursor,&x,&y)) {
-        x=map_x+local_inset+(local_side/2)*local_size;
-        y=map_y+local_inset+(local_side/2)*local_size;
-    }
-    for(int j=0;j<2;j++)for(int i=0;i<2;i++) {
-        int xx=x+(i?(int)size:-1), yy=y+(j?(int)size:-1);
-        dot(xx,yy,CYAN);dot(xx+(i?-1:1),yy,CYAN);dot(xx,yy+(j?-1:1),CYAN);
-    }
+    drawing_map=0;
+    box(0,view_top,1,view_bottom-view_top,RULE);
+    box(view_right,view_top,1,view_bottom-view_top,RULE);
     unsigned h=rd(0xd099), m=rd(0xd098); /* Packed decimal, as on the ending screen. */
     char time[]={'0'+(h>>4),'0'+(h&15),':','0'+(m>>4),'0'+(m&15),':','0','0',0};
     decimal_pair(time+6,play_clock_seconds());
     label(157,7,"TIME",SOFT);
     label(187,7,time,GOLD);
     draw_map_tank_counts();
-    box(132,45,102,1,RULE);
-    linebox(155,50,6,6,WHITE);label(166,50,"SAMUS",WHITE);
-    symbol(155,61,0);label(166,61,"ITEM",GOLD);
-    symbol(155,72,1);label(166,72,"COLLECTED",SAGE);
-    symbol(155,83,2);label(166,83,"DEFEATED",COPPER);
-    symbol(155,94,3);label(166,94,"SAVE",CYAN);
-    box(132,108,102,1,RULE);
-    if(second){
-        symbol(152,115,detail_type);label(160,115,detail,detail_ink);
-        symbol(152,128,second_type);label(160,128,second,second_type==2?COPPER:second_type?SAGE:GOLD);
-    }else if(detail){label(154,116,detail,detail_ink);
-        if(detail_ink!=SOFT && detail_type!=3) label(154,128,detail_type==2?"DEFEATED":detail_type?"COLLECTED":"UNCLAIMED",SOFT);
-    }else label(154,116,visited(sector,cursor)?"VISITED":"UNKNOWN",SOFT);
-    if (destinations) {
-        int pos=132;
-        label(pos,135,"TO SECTOR",CYAN); pos+=58;
-        for (unsigned i=0;i<7;i++) if (destinations&(1u<<i)) {
-            char digit[]={'1'+i,0};
-            label(pos,135,digit,CYAN); pos+=8;
-        }
-    }
-    box(0,143,240,17,PANEL);box(0,143,240,1,RULE);
-    label(3,150,"B SUIT",GOLD);label(44,150,overview?"A ROOM":"A SECTOR",CYAN);
-    label(99,150,"L/R",SOFT);
-    label(204,150,"START",WHITE);
+    box(132,47,102,1,RULE);
+    sector_helmet(153,53,pose,banks);
+    label(166,54,"SAMUS",WHITE);
+    symbol(155,65,0);label(166,65,"ITEM",GOLD);
+    symbol(155,76,1);label(166,76,"COLLECTED",GREEN);
+    symbol(155,87,2);label(166,87,"DEFEATED",RED);
+    symbol(155,98,3);label(166,98,"SAVE",GREEN);
+    box(0,footer_rule,240,1,RULE);
+    label(5,150,"B SUIT",GOLD);label(49,150,"SELECT STYLE",GREEN);
+    label(136,150,"L/R CHANGE SECTOR",SOFT);
 }
 
 static void equip_beam(unsigned beam) {
@@ -702,7 +759,7 @@ static void equip_beam(unsigned beam) {
     const uint8_t *graphics = cartridge + 6*0x4000;
     for (unsigned i=0;i<32;i++) {
         wr(0x87e0+i,graphics[shot_offsets[beam]+i]);
-        wr(0x8080+i,graphics[i]);
+        wr(0x8080+i,graphics[0x3a0+i]);
     }
     wr(0xd055,beam);
     wr(0xd04d,beam);
@@ -724,9 +781,9 @@ static void equipped_mark(int x,int y) {
 static void draw_beam_row(unsigned i) {
     int y=43+16*i;
     unsigned available=owned_beams&(1u<<i);
-    box(5,y,72,14,beam_cursor==i ? PANEL : DARK);
+    box(5,y,72,14,DARK);
     if (beam_cursor==i) {
-        linebox(5,y,72,14,CYAN);
+        linebox(5,y,72,14,GREEN);
     }
     label(12,y+4,beam_names[i],available ? WHITE : SOFT);
     if (rd(0xd055)==i) equipped_mark(65,y+4);
@@ -740,14 +797,13 @@ static void draw_suit(const uint32_t *pose, const uint8_t *banks) {
     static const char *const gear[] = {"BOMBS","HI JUMP BOOTS","SCREW ATTACK","SPACE JUMP","SPRING BALL","SPIDER BALL","VARIA SUIT"};
     unsigned items=rd(0xd045);
     for (unsigned i=0;i<600;i++) for(unsigned j=0;j<8;j++) canvas[i][j]=0x11111111;
-    box(0,0,240,19,PANEL);box(0,18,240,1,RULE);box(5,5,3,8,CYAN);
-    label(13,7,"SUIT STATUS",WHITE);
+    box(0,header_rule,240,1,RULE);
+    label(5,7,"SUIT STATUS",WHITE);
     label(94,7,"ENERGY",SOFT);status_amount(134,0xd051);
     label(165,7,"MISSILES",SOFT);status_amount(217,0xd053);
-    label(8,28,"BEAMS",CYAN);box(8,39,68,1,RULE);
+    label(8,28,"BEAMS",GREEN);box(8,39,68,1,RULE);
     for (unsigned i=0;i<5;i++) draw_beam_row(i);
-    equipped_mark(7,128);label(19,128,"EQUIPPED",SOFT);
-    label(154,28,"UPGRADES",CYAN);
+    label(154,28,"UPGRADES",GREEN);
     box(154,39,79,1,RULE);
     unsigned found=0;
     for (unsigned i=0;i<sizeof gear/sizeof *gear;i++) {
@@ -757,24 +813,13 @@ static void draw_suit(const uint32_t *pose, const uint8_t *banks) {
     }
     if (!found) label(154,45,"NONE YET",SOFT);
     /* The front-facing World metasprite is three columns by five rows. */
-    box(83,27,64,92,PANEL);
-    for(int x=87;x<147;x+=8) box(x,29,1,88,GRID);
-    for(int y=32;y<119;y+=8) box(85,y,60,1,GRID);
-    static const uint8_t inks[][4] = {
-        {0,GOLD,COPPER,ARMOR_SHADOW}, {0,GOLD,SAGE,CANNON_SHADOW}, {0,CYAN,HELMET_RED,ARMOR_SHADOW}
-    };
     for(unsigned y=0;y<40;y++) for(unsigned x=0;x<24;x++) {
-        unsigned tile=16*(y/8)+x/8;
-        unsigned ink=(pose[tile*8+y%8]>>(4*(x%8)))&15;
-        if (!ink) continue;
-        unsigned material=banks[tile]+ink/4;
-        unsigned ramp=material==6 ? 1 : material==7 ? 2 : 0;
-        box(91+2*x,33+2*y,2,2,inks[ramp][ink%4]);
+        unsigned ink=suit_ink(pose,banks,x,y);
+        if (ink) box(91+2*x,33+2*y,2,2,ink);
     }
     label(86,128,items&64 ? "VARIA SUIT" : "POWER SUIT",GOLD);
-    box(0,143,240,17,PANEL);box(0,143,240,1,RULE);
-    label(5,150,"UP/DN",WHITE);label(47,150,"A EQUIP",CYAN);
-    label(111,150,"B MAP",GOLD);label(176,150,"START EXIT",WHITE);
+    box(0,footer_rule,240,1,RULE);
+    label(5,150,"B MAP",GOLD);label(49,150,"A EQUIP",GREEN);
 }
 
 static void upload_pause_tiles(unsigned tile,unsigned count) {
@@ -799,19 +844,19 @@ static void upload_pause_screen(unsigned dirty_beams) {
         for (unsigned row=top;row<top+3;row++) upload_pause_tiles(30*row,10);
     }
 }
-int map_display(unsigned keys, const uint16_t *surface, const uint16_t *cave,
+int map_display(unsigned keys, const uint16_t *surface,
                 const uint32_t *pose, const uint8_t *banks) {
     if(rd(0xff9b)!=8){map_open=0;return 0;}
     unsigned edge=keys & ~last_keys;
     int changed=!map_open;
     unsigned dirty_beams=0;
-    if(!map_open){suit_open=0;overview=0;sector=player_sector();if(sector>=7)sector=0;cursor=player_cell();edge=0;repeat=0;}
+    if(!map_open){suit_open=0;overview=0;sector=player_sector();if(sector>=7)sector=0;map_anchor=player_cell();edge=0;pan_x[0]=pan_x[1]=pan_y[0]=pan_y[1]=0;}
     else if (edge&2) {
         suit_open=!suit_open;
         beam_cursor=rd(0xd055);
         remember_beam(beam_cursor);
         if (beam_cursor>=5) beam_cursor=0;
-        repeat=0;
+
         changed=1;
     } else if (suit_open) {
         unsigned old_cursor=beam_cursor, old_beam=rd(0xd055);
@@ -824,36 +869,33 @@ int map_display(unsigned keys, const uint16_t *surface, const uint16_t *cave,
             dirty_beams|=1u<<beam_cursor;
         }
     } else {
-        if(edge&1){overview=!overview;changed=1;}
-        if(edge&768){overview=1;sector=sector+((edge&256)?1:6);if(sector>=7)sector-=7;cursor=sector==player_sector()?player_cell():0x77;changed=1;}
+        if(edge&4){overview=!overview;changed=1;}
+        if(edge&768){overview=1;sector=sector+((edge&256)?1:6);if(sector>=7)sector-=7;map_anchor=sector==player_sector()?player_cell():0x77;
+            if (!visited(sector,map_anchor)) for (unsigned c=0;c<256;c++) if (visited(sector,c)) {map_anchor=c;break;}pan_x[1]=pan_y[1]=0;changed=1;}
         unsigned move=keys&240;
-        if(move && ((edge&240) || ++repeat>=10)){
-            int x=cursor&15,y=cursor>>4;
-            if((move&16)&&x<15)x++;
-            if((move&32)&&x>0)x--;
-            if((move&64)&&y>0)y--;
-            if((move&128)&&y<15)y++;
-            if (overview) cursor=y*16+x;
-            else {
-                unsigned d=(move&16)?0:(move&32)?1:(move&64)?2:3;
-                int n=next_screen((sector<<8)|cursor,d);
-                if (n>=0 && visited(n>>8,n&255)) {sector=n>>8;cursor=n&255;}
-            }
-            repeat=0;changed=1;
-        }else if(!move)repeat=0;
+        if (move) {
+            int x=pan_x[overview], y=pan_y[overview];
+            int limit=overview ? 120 : 240;
+            if ((move&16) && x>-limit) x-=2;
+            if ((move&32) && x<limit) x+=2;
+            if ((move&64) && y<limit) y+=2;
+            if ((move&128) && y>-limit) y-=2;
+            changed|=x!=pan_x[overview] || y!=pan_y[overview];
+            pan_x[overview]=x; pan_y[overview]=y;
+        }
     }
     if(!map_open){
         volatile uint16_t *map=(volatile uint16_t *)0x0600d000;
         for(unsigned y=0;y<20;y++)for(unsigned x=0;x<30;x++)map[y*32+x]=0xf000+y*30+x;
-        map_colors(surface,cave);
     }
     if(changed) {
         if (suit_open) draw_suit(pose,banks);
-        else draw_map();
+        else draw_map(pose,banks);
     } else if (dirty_beams) {
         for (unsigned i=0;i<5;i++) if (dirty_beams&(1u<<i)) draw_beam_row(i);
     }
     if (changed || dirty_beams) upload_pause_screen(dirty_beams);
+    if (!map_open) map_colors(surface);
     IO(0x08)=(2<<2)|(26<<8);IO(0x10)=IO(0x12)=0;IO(0)=0x0100;
     map_open=1;last_keys=keys;
     return 1;

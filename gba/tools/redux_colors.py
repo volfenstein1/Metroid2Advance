@@ -183,7 +183,8 @@ for name in ["samus/samusPowerSuit", "samus/samusVariaSuit", "commonItems","samu
         original = (world / "SRC/gfx" / (name+".chr")).read_bytes()[:0x7b0]
         suit_ids = [5]*0x7b
         base = pose_art(world / "SRC", redux, original, colored, ids)
-        frames, muzzles = diagonal_frames(world / "SRC", base)
+        frames, muzzles, bounds = diagonal_frames(world / "SRC", base)
+        aim_parts.append(array("bounds_"+short, bounds))
         aim_parts.append(array("aim_"+short, [row for frame in frames for row in frame], "uint32_t"))
         aim_parts.append(array("ledge_"+short, ledge_frames(world / "SRC", base, 0 if short == "samusPowerSuit" else 1), "uint32_t", ".ledge_art"))
         if short == "samusPowerSuit":

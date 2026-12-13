@@ -29,7 +29,7 @@ SECTIONS {
     .text : { *(.text*) *(.rodata*) } > ROM
     .ledge_art : { *(.ledge_art) } > ROM
     .bss (NOLOAD) : { __bss_start = .; *(.bss*) *(COMMON) . = ALIGN(4); __bss_end = .; } > IWRAM
-    .ewram (NOLOAD) : { __ewram_start = .; *(.ewram) . = ALIGN(4); __ewram_end = .; } > EWRAM
+    .ewram (NOLOAD) : { __ewram_start = .; *(.ewram.ram) *(.ewram) . = ALIGN(4); __ewram_end = .; } > EWRAM
     /DISCARD/ : { *(.ARM.exidx*) *(.ARM.extab*) *(.comment) }
 }
 

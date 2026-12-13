@@ -4,23 +4,39 @@
 #include "wide_map.h"
 
 enum { AIM_DOWN = 1u << 10 }; /* Latched input above the ten hardware key bits. */
-enum { WIDE_BODY = 13, AIM_SHOT = 14, LEDGE_BODY_FLAG = 64, LEDGE_FRAMES = 16 };
+enum { WIDE_BODY = 13, AIM_SHOT = 14, LEDGE_BODY_FLAG = 64, LEDGE_FRAMES = 5 };
 static inline int wide_custom_sprite(const uint8_t *obj) {
     return ((obj[3] & 15) == WIDE_BODY && obj[2] < 96) ||
            ((obj[3] & 15) == AIM_SHOT && (obj[2] == 0x7e || obj[2] == 0x98));
 }
 extern int view_x_offset, view_y_offset;
 extern const uint8_t wide_ledge_enabled, wide_slow_beep_enabled;
+extern const uint8_t wide_heavy_physics_enabled;
+extern const uint8_t wide_projectile_fx_enabled;
+extern const uint8_t wide_arrival_enabled;
+extern unsigned arrival_frame;
+unsigned wide_on_arrival_platform(void);
+enum { arrival_touchdown = 96, arrival_lift = 112, arrival_roof = 160 };
+unsigned wide_heavy_jump_phase(unsigned phase);
+uint8_t wide_heavy_jump_step(uint8_t original);
+uint8_t wide_heavy_fall_step(void);
 unsigned wide_wait_between_beeps(void);
 unsigned wide_update_ledge(void);
 void wide_reset_ledge(void);
 int wide_ledge_frame(void);
+unsigned wide_spider_return(void);
 unsigned aim_enabled(void);
 unsigned emit_wide_pose(void);
 void init_aim_shot(unsigned slot);
 void rotate_aim_motion(unsigned position);
 void mark_aim_shot(unsigned position);
 void show_wide_sprite(volatile uint16_t *entry, const uint8_t *obj, unsigned bank, int y_offset);
+const uint8_t *wide_aim_bounds(unsigned tile);
+void wide_record_ice_impact(void);
+void wide_init_projectile_fx(void);
+void wide_reset_projectile_fx(void);
+void wide_record_projectile_fx(unsigned position);
+void wide_present_projectile_fx(unsigned objects_visible);
 
 static inline unsigned wide_playfield(void) {
     return rd(0xff9b) == 4 && rd(0xd08b) != 0x11 && !rd(0xd00e);

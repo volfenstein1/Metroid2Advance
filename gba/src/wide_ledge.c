@@ -89,7 +89,8 @@ void wide_reset_ledge(void) {
 
 int wide_ledge_frame(void) {
     if (grip.phase <= 0 || rd(0xd020) != 7) return -1;
-    return grip.phase - 1;
+    /* Phase 1 is the idle grip. Each pull-up drawing spans four updates. */
+    return (grip.phase + 2) / 4;
 }
 
 static int catch_ledge(unsigned keys, unsigned pose) {

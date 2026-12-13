@@ -49,12 +49,12 @@ static void write_byte(unsigned address, unsigned value) {
 static int grip_frame(void) {
     for (unsigned obj = 0xc000; obj < 0xc0a0; obj += 4)
         if ((get(&port, obj+3, 1) & 0x4f) == 0x4d)
-            return get(&port, obj+2, 1) % 32;
+            return get(&port, obj+2, 1) % 10;
     return -1;
 }
 
 static int resting_pose(void) {
-    return grip_frame() == ((get(&port, 0xd045, 1) & 64) ? 16 : 0);
+    return grip_frame() == ((get(&port, 0xd045, 1) & 64) ? 5 : 0);
 }
 
 /* Compare the oriented 32x64 object to displayed pixels in both directions.
@@ -69,7 +69,8 @@ static void check_picture(unsigned facing_left) {
     if ((a0 & 0xc200) != 0x8000 || (a1 & 0xf000) != 0xc000)
         fail("Incorrect hanging sprite shape or facing");
     int missile = get(&port, 0xd04d, 1) == 8;
-    unsigned tip = 0x4010 + 32*missile; /* World bank 6, horizontal muzzle tile */
+    /* Advance beam mode retains World's starting suit tip (issue #2). */
+    unsigned tip = missile ? 0x4030 : 0x43b0;
     int cuff_x = facing_left ? 13 : 9;
     int cuff_y = facing_left ? 36 : 34;
     unsigned matched = 0, visor = 0, fingers = 0, barrel = 0, bottom = 0;
@@ -133,12 +134,14 @@ static void check_static_hold(unsigned x, unsigned facing_left) {
 }
 
 static void climb(unsigned x, unsigned direction, unsigned key) {
-    int suit_base = (get(&port, 0xd045, 1) & 64) ? 16 : 0;
+    int suit_base = (get(&port, 0xd045, 1) & 64) ? 5 : 0;
     for (unsigned i = 1; i <= 16; ++i) {
         advance(i == 1 ? key : key & 256, 1);
         unsigned inset = i > 11 ? 2*(i-11) : 0;
         at(direction == right ? x+inset : x-inset, 1981-3*(i < 11 ? i : 11), i == 16 ? 0 : 7);
-        if (grip_frame() != (i == 16 ? -1 : suit_base + (int)i)) fail("Incorrect pull-up animation");
+        static const int poses[] = {1,1,1,1, 2,2,2,2, 3,3,3,3, 4,4,4};
+        int expected = i == 16 ? -1 : suit_base + poses[i-1];
+        if (grip_frame() != expected) fail("Incorrect pull-up animation");
     }
     advance(0, 8);
     at(direction == right ? x+10 : x-10, 1948, 0);
