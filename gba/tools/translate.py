@@ -298,6 +298,15 @@ def widen_gameplay(decoded, symbols):
                 if code == f"compare8({old});":
                     replace(name, pc-start, code, f"uint8_t raw = A; A += view_x_offset; compare8({new}); A = raw;")
 
+    # Keep an actor's side across camera turns that skip the narrow gap.
+    before("loadEnemy_getFirstEmptySlot.findLoop", 3,
+           "if (Z) { dmg_ticks += 12; return pop(); }",
+           "if (Z) wide_reset_enemy(HL);")
+    before("drawEnemySprite_getInfo", 0, "L = inc8(L);",
+           "if (wide_playfield()) wide_enemy_draw_x = wide_enemy_x(HL, rd(HL+2));")
+    replace("deactivateOffscreenEnemy.checkX", 0, "A = rd(HL);",
+            "A = wide_enemy_deactivation_x();")
+
     # The following conditional branches consume only carry. The wrapped
     # intervals include partially visible 8x8 projectiles at all four edges.
     for offset, old, carry in ((2, 8, "0"), (8, 164, "(uint8_t)(A + view_x_offset + 39) < 247"),

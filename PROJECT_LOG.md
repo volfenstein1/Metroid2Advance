@@ -2,6 +2,12 @@
 
 Add dated entries at the top after a milestone, a test result, or a decision that affects the port. Record what changed, how it was checked, and what comes next. For a corrected interpretation of the disassembly, include the ROM bank and address plus the bytes or trace that support the correction.
 
+## 2026-12-14 — Enemies retain their side during camera turns
+
+Quick left-right-left turns in the first cave let the Hornoad cross Advance's narrow inactive interval between enemy updates. At input frame 1321, raw X=219 incorrectly selected the left screen even though it left on the right. Keeping each actor's world X fixes both deactivation and sprite clipping. Slot allocation resets the history, including black-screen room loads and reused child slots. The fresh-file regression fails on the previous Heavy Physics build and passes on the corrected Heavy-only and combined builds, including actual framebuffer assertions. [Reproduction, trace and verification](verification/redux/enemy-edge-turn.md)
+
+Focused checks passed in 50.894 s total. Advance and patch suites passed in 114.409 s initially, 112.070 s after the slot-reset review and 110.392 s after retaining the original deactivation instruction path and cycle counts, including all 120 add-on orders (336.871 s total). The playtest BPS and five IPS add-ons were regenerated. Measured development elapsed time was 760.573 s, overlapping the initial focused and broader checks; initial reading and later review/documentation were not fully timed. Single reversals did not expose the failure; tracing two reversals through the hidden interval resolved the diagnosis. The faithful ROM remains byte-identical to Build 48; the full independent World/native suite passed in 1337.947 s (22m17.947s) with the documented reference SCX correction and unmodified replay code. Physical GBA verification is untested.
+
 ## 2026-12-13 — Gunship Arrival flicker correction and v1.2.1 preparation
 
 The first visible arrival frame revealed the hull before publishing its scroll. At the end of the lift, clearing the gameplay phase let message-window writes replace the still-visible ship scroll. Publishing scenery before revealing the room and latching its displayed arrival phase until VBlank removes both flashes. New pixel assertions fail on the preceding playtest at updates 3 and 170 and pass on the corrected arrival-only, all-options and reconstructed-patch cartridges. [Cause and verification](verification/redux/arrival.md) · [Updated capture](verification/redux/gunship-arrival.gif)

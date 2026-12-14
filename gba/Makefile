@@ -266,6 +266,9 @@ build/wide-ledge.o: src/wide_ledge.c src/wide_gameplay.h src/wide_map.h src/logi
 build/wide-physics.o: src/wide_physics.c src/wide_gameplay.h src/logic.h | build
 	$(CLANG) $(CFLAGS) -c $< -o $@
 
+build/wide-enemies.o: src/wide_enemies.c src/wide_gameplay.h src/logic.h | build
+	$(CLANG) $(CFLAGS) -c $< -o $@
+
 build/generated/projectile_art.h: tools/projectile_art.py $(REF)/SRC/gfx/samus/samusPowerSuit.chr | build
 	mkdir -p $(@D)
 	$(PYTHON) -B $< $@ $(word 2,$^)
@@ -274,7 +277,7 @@ build/wide-projectile-fx.o: src/wide_projectile_fx.c src/wide_gameplay.h src/log
 	$(CLANG) $(CFLAGS) -Ibuild/generated -c $< -o $@
 
 # Keep the layout fixed so the IPS overlays can be applied in any order.
-WIDE_OBJ := $(filter-out build/scene.o build/video.o $(WIDE_BANKS:build/wide/%.c=build/generated/%.o),$(OBJ)) $(WIDE_BANKS:.c=.o) build/wide-scene.o build/wide-map.o build/wide-aim.o build/wide-ledge.o build/wide-physics.o build/wide-projectile-fx.o build/wide-video.o
+WIDE_OBJ := $(filter-out build/scene.o build/video.o $(WIDE_BANKS:build/wide/%.c=build/generated/%.o),$(OBJ)) $(WIDE_BANKS:.c=.o) build/wide-scene.o build/wide-map.o build/wide-aim.o build/wide-ledge.o build/wide-physics.o build/wide-enemies.o build/wide-projectile-fx.o build/wide-video.o
 WIDE_STEMS := metroid2-wide metroid2-wide-ledge metroid2-wide-slow-beep metroid2-wide-both \
               metroid2-wide-heavy metroid2-wide-heavy-ledge metroid2-wide-heavy-slow-beep metroid2-wide-heavy-both
 with_projectile_fx = $(1) $(addsuffix -projectile-fx,$(1))
@@ -381,6 +384,15 @@ check-cannon: $(WIDE_BASE_ROM) build/check-cannon
 	build/check-cannon "$(WORLD)" build/metroid2-wide-both.gba
 .PHONY: check-cannon
 check-wide: check-cannon
+
+build/check-enemy-edge-turn: $(VERIFY)/redux/enemy-edge-turn.c $(VERIFY)/replay.c $(VERIFY)/replay.h | build
+	$(CC) -std=gnu11 -O2 -Wall -Wextra $(filter %.c,$^) -lmgba -o $@
+
+check-enemy-edge-turn: build/check-enemy-edge-turn build/metroid2-wide-heavy.gba build/metroid2-wide-heavy-both-projectile-fx.gba
+	build/check-enemy-edge-turn build/metroid2-wide-heavy.gba $(VERIFY)/passage/route.txt
+	build/check-enemy-edge-turn build/metroid2-wide-heavy-both-projectile-fx.gba $(VERIFY)/passage/route.txt
+.PHONY: check-enemy-edge-turn
+check-wide: check-enemy-edge-turn
 
 build/check-heavy-physics: $(VERIFY)/redux/heavy-physics.c $(VERIFY)/replay.c $(VERIFY)/replay.h | build
 	$(CC) -std=gnu11 -O2 -Wall -Wextra $(filter %.c,$^) -lmgba -o $@

@@ -10,6 +10,10 @@ static inline int wide_custom_sprite(const uint8_t *obj) {
            ((obj[3] & 15) == AIM_SHOT && (obj[2] == 0x7e || obj[2] == 0x98));
 }
 extern int view_x_offset, view_y_offset;
+extern int wide_enemy_draw_x;
+void wide_reset_enemy(unsigned actor);
+int wide_enemy_x(unsigned actor, uint8_t raw);
+uint8_t wide_enemy_deactivation_x(void);
 extern const uint8_t wide_ledge_enabled, wide_slow_beep_enabled;
 extern const uint8_t wide_heavy_physics_enabled;
 extern const uint8_t wide_projectile_fx_enabled;
@@ -50,7 +54,7 @@ static inline int wide_sprite_x(uint8_t raw) {
 /* Metasprite offsets can cross the ambiguous part of the 8-bit ring.
    Cull each tile against its actor before narrowing the sum back to OAM. */
 static inline uint8_t wide_enemy_tile_x(uint8_t anchor, int8_t offset) {
-    int x = wide_sprite_x(anchor) + offset;
+    int x = wide_enemy_draw_x + offset;
     return x <= -8 || x >= 240 ? 213 - view_x_offset : anchor + offset;
 }
 

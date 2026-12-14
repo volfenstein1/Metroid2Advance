@@ -95,4 +95,6 @@ Choose a small feature set after playing the baseline. A configurable low-energy
 
 **Optional Projectile Effects playtest.** All five beams and missiles have individually animated wakes, from Ice crystals to missile exhaust. The firing replay checks all eight directions and compares gameplay and pixels with the standard Advance build. [Emulator comparison and replay](verification/redux/projectile-effects.md)
 
+**Enemy edge turns corrected.** Advance retains each enemy's world position when camera turns cross the offscreen interval. The first-cave frog regression checks the stored side, rendered pixels and reentry on Heavy Physics builds. The Advance suite, all add-on orders and full faithful campaign pass. [Reproduction and verification](verification/redux/enemy-edge-turn.md)
+
 **Done when** each chosen feature has a focused playtest, the affected route has been replayed, and the faithful baseline is still available for comparison.
