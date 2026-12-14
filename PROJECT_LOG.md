@@ -2,6 +2,12 @@
 
 Add dated entries at the top after a milestone, a test result, or a decision that affects the port. Record what changed, how it was checked, and what comes next. For a corrected interpretation of the disassembly, include the ROM bank and address plus the bytes or trace that support the correction.
 
+## 2026-12-14 — Metroid II Advance v1.2.2
+
+The release packages the enemy camera-turn correction as a matching base BPS and five IPS add-ons, with SHA-256 checksums. The README links the versioned downloads and explains rebuilding from World when upgrading. [Release notes](releases/v1.2.2/release-notes.md) · [Fix and verification](verification/redux/enemy-edge-turn.md)
+
+The Advance and patch suites passed in 106.493 s. Final package verification passed in 12.451 s: every add-on combination and all 120 five-add-on orders matched the linked ROMs, reconstructed Heavy Physics and combined cartridges passed the enemy regression, and the reconstructed all-options cartridge passed the dedicated Arrival checks. An initial package probe paired the no-arrival cave fixture with Arrival and timed out before reaching its required starting state; the dedicated Arrival fixture resolves that harness mismatch. That initial probe and packaging/documentation were not fully timed. No gameplay code changed. The faithful ROM and replay code retain the hashes recorded for the preceding 1337.947 s full independent World/native campaign pass, so that suite was not repeated. Physical GBA verification remains untested.
+
 ## 2026-12-14 — Enemies retain their side during camera turns
 
 Quick left-right-left turns in the first cave let the Hornoad cross Advance's narrow inactive interval between enemy updates. At input frame 1321, raw X=219 incorrectly selected the left screen even though it left on the right. Keeping each actor's world X fixes both deactivation and sprite clipping. Slot allocation resets the history, including black-screen room loads and reused child slots. The fresh-file regression fails on the previous Heavy Physics build and passes on the corrected Heavy-only and combined builds, including actual framebuffer assertions. [Reproduction, trace and verification](verification/redux/enemy-edge-turn.md)
